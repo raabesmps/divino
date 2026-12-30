@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   F[Fontes: e-mail, agenda, GitHub, web] --> A[Agentes agendados]
-  A -->|gravam só no painel| B[(Banco do painel)]
+  A -->|gravam o resultado| B[(Banco do painel)]
   B --> T[Tela]
   T -->|pedido| M[Muricy]
   M -->|proposta| V{Validação em código}

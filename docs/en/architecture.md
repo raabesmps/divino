@@ -5,7 +5,7 @@
 ```mermaid
 flowchart LR
   F[Sources: email, calendar, GitHub, web] --> A[Scheduled agents]
-  A -->|write only to the dashboard| B[(Dashboard database)]
+  A -->|write results| B[(Dashboard database)]
   B --> T[Interface]
   T -->|request| M[Muricy]
   M -->|proposal| V{Validation in code}
