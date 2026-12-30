@@ -3257,7 +3257,8 @@ async function readAuto(slot) {
 }
 
 /* ================= custos =================
-   Agentes: tokens MEDIDOS da sessão, gravados por cada agente em execucoes.custo.
+   Agentes: só execuções e tempo (usoCard). As tarefas agendadas não têm acesso à contagem de tokens: testado em 30/12/2026.
+   Se um dia execucoes.custo vier preenchido, o cartão com valores (custosCard) volta sozinho.
    Claude dentro do painel (Muricy e botões): ESTIMADO pelo tamanho do texto, porque o painel não recebe a contagem.
    US$ por milhão de tokens: [entrada, saída, leitura de cache, gravação de cache de 1h]. Conferido em 30/12/2026. */
 const PRECO_EM = PRECOS_CONFERIDOS_EM,
@@ -3366,12 +3367,39 @@ function custos(dias) {
   };
 }
 const limiteUsd = () => num(get("config", "custos")?.limite);
+const segPeriodo = () =>
+  `<div class="seg" role="group" aria-label="Período">${["Hoje", "7 dias", "30 dias"].map((p) => `<button type="button" data-a="cper" data-id="${p}" aria-pressed="${(F.cper || "30 dias") === p}">${p}</button>`).join("")}</div>`;
+const minutos = (m) => (m < 1 ? "menos de 1 min" : `${Math.round(m)} min`);
+/* As tarefas agendadas não recebem a contagem de tokens. Sem número medido, mostra só o que se sabe: execuções e tempo. */
+function usoCard(c) {
+  const mx = Math.max(...c.L.map((x) => x.n), c.p.n, 1);
+  const row = (n, sub, v, nota, qt) =>
+    `<div class="cst"><div><b>${n}</b><div class="small muted">${sub}</div></div><div class="cbar" aria-hidden="true"><i style="width:${qt ? Math.max(2, (qt / mx) * 100) : 0}%"></i></div><div class="cval">${v ? `<b>${v}</b>` : ""}<div class="small muted">${nota}</div></div></div>`;
+  return `<section class="card" style="margin-top:14px" id="custos"><div class="head"><h2>Uso dos agentes</h2><span class="sp"></span>${segPeriodo()}</div>
+ <p class="small muted">Execuções e tempo. O custo em dinheiro não aparece porque as tarefas agendadas não informam quantos tokens gastaram. Elas rodam no seu plano do Claude.</p>
+ <div class="csts">${[...c.L]
+   .filter((x) => x.n)
+   .sort((a, b) => b.n - a.n)
+   .map((x) =>
+     row(
+       x.a.n,
+       `${x.n} ${x.n === 1 ? "execução" : "execuções"}`,
+       x.min != null ? minutos(x.min) : "",
+       x.min != null ? "a última" : "",
+       x.n,
+     ),
+   )
+   .join(
+     "",
+   )}${row("Claude dentro do painel", `${c.p.n} ${c.p.n === 1 ? "pedido" : "pedidos"}: Muricy e botões de texto`, c.p.usd ? din(c.p.usd) : "", c.p.usd ? "estimado pelo tamanho do texto" : "", c.p.n)}</div></section>`;
+}
 function custosCard() {
   const dias = F.cper === "Hoje" ? 1 : F.cper === "7 dias" ? 7 : 30,
     c = custos(dias),
     lim = limiteUsd(),
     mes = dias === 30 ? c.total : custos(30).total,
     mx = Math.max(...c.L.map((x) => x.usd), c.p.usd, 0.0001);
+  if (!custos(30).med) return usoCard(c);
   const row = (n, sub, x, est) =>
     `<div class="cst"><div><b>${n}</b><div class="small muted">${sub}</div></div><div class="cbar" aria-hidden="true"><i style="width:${x.usd ? Math.max(2, (x.usd / mx) * 100) : 0}%"></i></div><div class="cval">${x.usd ? `<b>${din(x.usd)}</b><div class="small muted">${mil(x.tok)} tokens${est ? ", estimado" : ""}</div>` : '<span class="small muted">sem medição ainda</span>'}</div></div>`;
   return `<section class="card" style="margin-top:14px" id="custos"><div class="head"><h2>Custos</h2><span class="sp"></span><div class="seg" role="group" aria-label="Período">${["Hoje", "7 dias", "30 dias"].map((p) => `<button type="button" data-a="cper" data-id="${p}" aria-pressed="${(F.cper || "30 dias") === p}">${p}</button>`).join("")}</div></div>

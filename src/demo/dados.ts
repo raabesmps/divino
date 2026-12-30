@@ -58,7 +58,7 @@ const metrica = (n: number, i: number): Doc => {
     url: url(`posts/${i}`),
   };
 };
-const run = (agente: string, n: number, hora: string, resumo: string, custo?: object): Doc => ({
+const run = (agente: string, n: number, hora: string, resumo: string): Doc => ({
   id: `x-${agente}-${n}`,
   agente,
   quando: d(-n),
@@ -66,14 +66,6 @@ const run = (agente: string, n: number, hora: string, resumo: string, custo?: ob
   status: "ok",
   itens: 3,
   resumo,
-  ...(custo ? { custo } : {}),
-});
-const custo = (k: number) => ({
-  modelo: "claude-sonnet-5-6",
-  input: 900 * k,
-  output: 5200 * k,
-  cacheRead: 410000 * k,
-  cacheWrite: 38000 * k,
 });
 
 export const dados: Record<string, Doc[]> = {
@@ -302,12 +294,12 @@ export const dados: Record<string, Doc[]> = {
     },
   ],
   execucoes: [
-    run("Agenda", 0, "07:10", "1 compromisso novo e 1 choque encontrado", custo(0.6)),
-    run("Vagas e respostas", 0, "07:40", "4 vagas novas e 1 empresa esperando resposta", custo(1)),
-    run("Agenda", 1, "07:10", "Nada mudou", custo(0.4)),
-    run("Vagas e respostas", 1, "07:40", "2 vagas novas", custo(0.8)),
-    run("Comédia", 2, "11:00", "3 shows conferidos", custo(0.7)),
-    run("Saúde dos projetos", 2, "14:43", "3 repositórios conferidos", custo(0.9)),
+    run("Agenda", 0, "07:10", "1 compromisso novo e 1 choque encontrado"),
+    run("Vagas e respostas", 0, "07:40", "4 vagas novas e 1 empresa esperando resposta"),
+    run("Agenda", 1, "07:10", "Nada mudou"),
+    run("Vagas e respostas", 1, "07:40", "2 vagas novas"),
+    run("Comédia", 2, "11:00", "3 shows conferidos"),
+    run("Saúde dos projetos", 2, "14:43", "3 repositórios conferidos"),
     run("Pautas do Boletim", 3, "10:00", "7 pautas da semana"),
     run("Voluntariado", 3, "17:00", "2 oportunidades conferidas"),
   ],
@@ -329,7 +321,6 @@ export const dados: Record<string, Doc[]> = {
       ],
     },
     { id: "zernio_sync", quando: new Date(Date.now() - 36e5).toISOString() },
-    { id: "custos", limite: 20 },
     {
       id: "estilo",
       vocabulario: ["Frases curtas."],

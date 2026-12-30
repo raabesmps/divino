@@ -64,7 +64,7 @@ Se o modelo cai, o painel tenta outro. Se não adiantar, oferece levar o pedido 
 - **O que custa:** mais estados de tela para manter e testar.
 - **Veja na demonstração:** marque "Derrubar a IA" ou "Derrubar a agenda", no topo.
 
-As outras sete, como a agenda de entrevistas ser só leitura e o custo medido ficar separado do estimado, estão em [Decisões](docs/decisoes/README.md).
+As outras sete, como a agenda de entrevistas ser só leitura e o painel não inventar o custo que não consegue medir, estão em [Decisões](docs/decisoes/README.md).
 
 ## A equipe
 
@@ -91,7 +91,7 @@ O que cada um lê, grava e decide sozinho está na [ficha dos agentes](docs/agen
 | As regras funcionam? | Sim: 59 testes |
 | A tela funciona nas duas línguas, no computador e no celular? | Sim: 19 testes no navegador |
 | A Muricy entende os pedidos? | **Ainda não sei.** Os 24 casos estão prontos, mas não rodaram contra um modelo |
-| Quanto custa por mês? | **Em piloto**, com uma agente |
+| Quanto custa por mês? | **Não dá para medir ainda.** Testei em 30/12/2026: as tarefas agendadas não informam os tokens gastos. O painel mostra execuções e tempo |
 | Economiza tempo? | **Ainda não medi.** O protocolo está escrito |
 
 Os métodos estão em [Medição](docs/medicao.md), e os riscos que ainda dependem de confiança, em [Segurança](docs/seguranca.md).

@@ -9,7 +9,7 @@ O que já tem prova e o que ainda não tem. Atualizado em 30/12/2026.
 | As regras funcionam? | `npm test` | 59 testes passando |
 | A tela abre sem erro, nas duas línguas, no computador e no celular? | `npm run test:tela` | 19 testes passando |
 | A Muricy entende os pedidos? | `npm run avaliar`, 24 casos | **Ainda não rodou contra um modelo** |
-| Quanto custa por mês? | Tokens por execução × preço | **Em piloto, com uma agente** |
+| Quanto custa por mês? | Execuções e tempo | **Custo sem medição.** O piloto falhou em 30/12/2026: a tarefa agendada não tem acesso à contagem de tokens |
 | Economiza tempo? | Protocolo abaixo | **Ainda não medido** |
 
 ## Protocolo: tempo de organizar a semana

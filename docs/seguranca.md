@@ -9,7 +9,7 @@
 | Escrever na agenda errada | Itens da segunda agenda são recusados em código |
 | Conteúdo de fora quebrar a tela | Textos passam por escape; links só `https` |
 | Perder dados | Duas cópias alternadas, a cada 7 dias, mais exportação em arquivo |
-| Gasto fora de controle | Contador e aviso de limite |
+| Gasto fora de controle | Só acompanhamento: o painel mostra execuções e tempo, e cada agente pode ser desligado ali. Não há limite automático |
 | Vazar dado pessoal neste repositório | Configuração privada fora do Git e busca automática por padrões pessoais no CI |
 
 ## O que ainda depende de confiança

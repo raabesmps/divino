@@ -9,7 +9,7 @@
 | Writing to the wrong calendar | Changes to the second calendar are rejected in code |
 | Outside content breaking the page | Text is escaped; links must be `https` |
 | Losing data | Two alternating backups, every 7 days, plus file export |
-| Runaway spending | A counter and a limit warning |
+| Runaway spending | Monitoring only: the dashboard shows runs and time, and each agent can be switched off there. There is no automatic limit |
 | Leaking personal data in this repository | Private configuration outside Git and an automatic search for personal patterns in CI |
 
 ## What still relies on trust

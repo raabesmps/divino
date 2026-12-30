@@ -34,11 +34,11 @@ Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 **Decisão.** Tentar outro modelo só em falha passageira. Depois, oferecer copiar e colar em outra IA, com a mesma validação. Agenda antiga aparece com a data da cópia. Limite de uso e falta de permissão não disparam nova tentativa.
 **Custo.** Mais estados de tela para manter e testar.
 
-## 6. Separar custo medido de estimado
+## 6. Sem medida, sem número
 
-**Contexto.** As tarefas agendadas podem consultar os tokens da sessão. O chat do painel não recebe essa contagem.
-**Decisão.** Medir onde dá, estimar por quantidade de letras no chat e rotular cada um. O limite mensal avisa, não bloqueia.
-**Custo.** O total é uma aproximação enquanto houver parte estimada ou sem medição.
+**Contexto.** Eu queria mostrar o custo de cada agente. O piloto de 30/12/2026 falhou: a tarefa agendada não tem acesso aos tokens que gastou.
+**Decisão.** Mostrar só o que se sabe: execuções e tempo. O chat do painel tem uma estimativa pelo tamanho do texto, com esse aviso ao lado. A conta por tokens continua no código, para quando houver o número.
+**Custo.** Não dá para comparar agentes por preço nem avisar quando o gasto passa de um limite.
 
 ## 7. Demonstração sem IA de verdade
 
