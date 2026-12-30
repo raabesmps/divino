@@ -16,7 +16,7 @@ if (existsSync("privado/termos.txt"))
 const arquivos = execSync("git ls-files -co --exclude-standard", { encoding: "utf8" })
   .split("\n")
   .filter((f) => f && existsSync(f) && !/\.(webp|png)$|package-lock\.json$/.test(f));
-if (existsSync("dist/index.html")) arquivos.push("dist/index.html");
+for (const f of ["dist/index.html", "dist/en/index.html"]) if (existsSync(f)) arquivos.push(f);
 let achou = 0;
 for (const f of arquivos)
   readFileSync(f, "utf8")

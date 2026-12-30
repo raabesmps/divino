@@ -4,7 +4,7 @@
 
 Um painel pessoal com uma equipe de agentes. Eles pesquisam, leem e organizam; **quem decide sou eu**. Nada vai para a agenda ou para as redes sem um clique meu.
 
-**[Abrir a demonstração](https://raabesmps.github.io/divino/)**. Sem login, com uma pessoa inventada e respostas roteirizadas, sem IA de verdade. A demonstração usa a mesma tela e as mesmas regras do meu painel.
+**[Abrir a demonstração](https://raabesmps.github.io/divino/)** ([em inglês](https://raabesmps.github.io/divino/en/)). Sem login, com uma pessoa inventada e respostas roteirizadas, sem IA de verdade. A demonstração usa a mesma tela e as mesmas regras do meu painel.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/hoje-escuro.png">

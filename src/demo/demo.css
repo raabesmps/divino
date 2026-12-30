@@ -39,3 +39,9 @@
 #demo a {
   color: #ffc79a;
 }
+@media (min-width: 900px) {
+  html[lang="en"] .hero h1 {
+    font-size: 40px;
+    white-space: nowrap;
+  }
+}

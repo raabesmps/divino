@@ -99,3 +99,52 @@ test("o editor de post abre com a prévia", async ({ page }) => {
   await expect(page.locator("#dlg .preview")).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test.describe("em inglês", () => {
+  const faltando = (page: Page) => page.evaluate(() => [...(window as any).semTraducao]);
+
+  for (const viewport of [
+    { width: 1280, height: 860 },
+    { width: 390, height: 844 },
+  ])
+    test(`nenhuma tela mostra texto sem tradução: ${viewport.width}px`, async ({ page }) => {
+      const erros: string[] = [];
+      page.on("pageerror", (e) => erros.push(e.message));
+      await page.setViewportSize(viewport);
+      for (const t of TELAS) {
+        await page.goto(`/en/#${t}`);
+        await expect(page.locator("main h1, main h2").first()).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), t).toBeLessThanOrEqual(0);
+      }
+      expect(await faltando(page)).toEqual([]);
+      expect(erros).toEqual([]);
+    });
+
+  test("a Muricy entende o pedido e avisa do choque", async ({ page }) => {
+    await page.goto("/en/#agenda");
+    await page.fill("#ivt", "book the gym tomorrow at 3pm");
+    await page.locator("#ivf button").click();
+    await expect(page.locator(".ivplan")).toContainText("Interview with Fictional Bridge");
+    await page.locator('[data-a="ivok"]').click();
+    await expect(page.locator("main")).toContainText("Done, I saved 1 change");
+    expect(await faltando(page)).toEqual([]);
+  });
+
+  test("traduzir a tela não muda o que é gravado", async ({ page }) => {
+    await page.goto("/en/#vagas");
+    await page.locator('main [data-a="edit"][data-c="vagas"][data-id="ponte"]').click();
+    await expect(page.locator('#dlg [name="status"]')).toHaveValue("em_processo");
+    await page.locator("#dlg").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.locator("#dlg")).toBeHidden();
+    const v = await page.evaluate(async () => (await (await (window as any).claude.use("db")).doc("vagas/ponte").get()).data());
+    expect(v.status).toBe("em_processo");
+  });
+
+  test("dá para trocar de idioma na mesma tela", async ({ page }) => {
+    await page.goto("/en/#vagas");
+    await page.locator("#idioma").click();
+    await expect(page.locator("main h1")).toContainText("Vagas");
+    await page.locator("#idioma").click();
+    await expect(page.locator("main h1")).toContainText("Jobs");
+  });
+});

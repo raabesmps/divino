@@ -1,0 +1,65 @@
+# Decisions
+
+[Português](../decisoes/README.md)
+
+Short records: the context, the choice and what it costs.
+
+## 1. The AI proposes and a person approves
+
+**Context.** The calendar mixes appointments, health and interviews. A silent mistake costs more than a click.
+**Decision.** Muricy's tool does not save: it only builds a list. Saving is a button, in a different piece of code.
+**Cost.** Every request takes one more step, even the obvious ones.
+
+## 2. A rule that can be code does not live only in the prompt
+
+**Context.** The prompt says not to book over an interview, but a model can get it wrong.
+**Decision.** Clashes, dates, ids and calendar permissions are checked in `src/core`, with tests.
+**Cost.** Some rules exist twice: in the prompt as guidance, and in code as a guarantee.
+
+## 3. The second calendar is read only
+
+**Context.** That is where interview invitations land.
+**Decision.** Divino reads both and writes to one.
+**Cost.** Moving an interview is still manual.
+
+## 4. One owner per data source
+
+**Context.** Two agents writing post ideas caused repetition and conflict.
+**Decision.** One agent writes to the repository, the others read.
+**Cost.** Edits made on the dashboard do not go back to the repository.
+
+## 5. A plan B that does not hide the failure
+
+**Context.** Models and calendars go down.
+**Decision.** Try another model only for temporary failures. Then offer copy and paste into a different AI, with the same validation. An old calendar shows the date of its copy. Usage limits and missing permissions do not trigger a retry.
+**Cost.** More screen states to maintain and test.
+
+## 6. Keep measured and estimated costs apart
+
+**Context.** Scheduled tasks can look up their session's tokens. The dashboard chat does not get that count.
+**Decision.** Measure where possible, estimate from the number of characters in the chat, and label each one. The monthly limit warns, it does not block.
+**Cost.** The total is an approximation while any part is estimated or unmeasured.
+
+## 7. A demo with no real AI
+
+**Context.** A public demo with an exposed key would invite cost and abuse. Using my own data was never an option.
+**Decision.** A made-up person, fake connectors and scripted answers, with a notice on screen. Validation and approval are the real ones.
+**Cost.** The demo proves the interface and the rules, not the quality of the model. That is what the evaluation is for.
+
+## 8. Evaluation graded by rules
+
+**Context.** Using another model as a judge adds cost and one more source of error.
+**Decision.** Each case states the expected changes. The grader compares what is missing and what is extra.
+**Cost.** Tone and warmth are not measured, and the text checks are simple.
+
+## 9. A single HTML file, no framework
+
+**Context.** The dashboard started as an artifact, which is a single page.
+**Decision.** Keep the interface in plain JavaScript and move the rules to TypeScript.
+**Cost.** The interface file got big. Splitting it is the next debt to pay.
+
+## 10. English as a layer over the demo
+
+**Context.** The dashboard is used in Portuguese, but the case needs to be readable in English.
+**Decision.** Translate the text on screen from a table, without touching stored values. A test fails if any demo screen shows untranslated text.
+**Cost.** Every new sentence needs a line in the table, and a rarely seen message may still slip through.

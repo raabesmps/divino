@@ -1,17 +1,21 @@
 import { iso, somarDias } from "../core";
 import { agendaEntrevistas, agendaOficial, dados, type EventoDemo } from "./dados";
+import { traduzirDados } from "./ingles";
 import { roteiro } from "./roteiro";
 
+declare const IDIOMA: "pt" | "en";
 declare const CONFIG: { agenda2: string; agentes: Record<string, string> };
 
 /** Faz o papel do ambiente em que o painel de verdade roda. Vive só na memória: recarregou, voltou ao início. */
 export const quedas = { agenda: false, ia: false };
 const erro = (code: string, message: string) => Object.assign(new Error(message), { code });
 const copia = <T>(x: T): T => structuredClone(x);
+/** Ponto de partida, já no idioma da página. */
+const semente = <T>(x: T): T => (IDIOMA === "en" ? traduzirDados(copia(x)) : copia(x));
 
 function banco() {
   const tab = new Map<string, Map<string, Record<string, unknown>>>();
-  for (const [c, l] of Object.entries(dados)) tab.set(c, new Map(l.map(({ id, ...x }) => [id, copia(x)])));
+  for (const [c, l] of Object.entries(semente(dados))) tab.set(c, new Map(l.map(({ id, ...x }) => [id, copia(x)])));
   const ouvintes = new Map<string, Set<() => void>>();
   const col = (c: string) => tab.get(c) ?? tab.set(c, new Map()).get(c)!;
   const avisa = (c: string) => ouvintes.get(c)?.forEach((f) => f());
@@ -45,8 +49,8 @@ function banco() {
 }
 
 function agenda() {
-  const oficial = copia(agendaOficial),
-    outra = copia(agendaEntrevistas);
+  const oficial = semente(agendaOficial),
+    outra = semente(agendaEntrevistas);
   let n = 0;
   const dia = (e: EventoDemo) => String((e.start as any).dateTime ?? (e.start as any).date).slice(0, 10);
   const pontas = (a: any) =>

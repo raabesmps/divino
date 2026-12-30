@@ -1,5 +1,7 @@
 # Segurança e privacidade
 
+[English](en/security.md)
+
 | Risco | O que protege |
 | --- | --- |
 | Texto malicioso em e-mail, página ou convite | Tratado como dado nos prompts; agentes com escrita limitada; mudança de agenda só com clique |

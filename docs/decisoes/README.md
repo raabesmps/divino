@@ -1,5 +1,7 @@
 # Decisões
 
+[English](../en/decisions.md)
+
 Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 
 ## 1. A IA propõe e uma pessoa aprova
@@ -55,3 +57,9 @@ Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 **Contexto.** O painel nasceu como artefato, que é uma página única.
 **Decisão.** Manter a tela em JavaScript puro e tirar as regras para TypeScript.
 **Custo.** O arquivo da tela ficou grande. Dividi-lo é a próxima dívida a pagar.
+
+## 10. Inglês como camada sobre a demonstração
+
+**Contexto.** O painel é usado em português, mas o case precisa ser lido em inglês.
+**Decisão.** Traduzir o que aparece na tela a partir de uma tabela, sem mexer nos valores gravados. Um teste reprova se alguma tela da demonstração mostrar texto sem tradução.
+**Custo.** Toda frase nova pede uma linha na tabela, e um aviso raro ainda pode escapar.

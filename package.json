@@ -9,7 +9,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "construir": "node scripts/construir.mjs demo",
+    "construir": "node scripts/construir.mjs demo && node scripts/construir.mjs demo en",
     "demo": "npm run construir && node scripts/servir.mjs",
     "conferir": "prettier --check . && eslint src/app/app.js && tsc",
     "test": "vitest run",

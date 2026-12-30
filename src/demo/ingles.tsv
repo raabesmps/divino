@@ -1,0 +1,1171 @@
+Demonstração com dados inventados.	Demo with made-up data.
+A Muricy segue um roteiro, sem IA. Recarregou, voltou ao início.	Muricy follows a script, with no AI. Reload to start over.
+Derrubar a agenda	Take the calendar down
+Derrubar a IA	Take the AI down
+Ver o código	See the code
+Divino
+Agentes Clube
+hoje: {}	today: {}
+☾ hoje: {}	☾ today: {}
+lua nova	new moon
+lua crescente	waxing crescent
+quarto crescente	first quarter
+gibosa crescente	waxing gibbous
+lua cheia	full moon
+gibosa minguante	waning gibbous
+quarto minguante	last quarter
+lua minguante	waning crescent
+Meu dia	My day
+Hoje	Today
+hoje	today
+ontem	yesterday
+amanhã	tomorrow
+Agenda	Calendar
+Resumo da semana	Weekly review
+Trabalho	Work
+Vagas	Jobs
+Projetos	Projects
+Conteúdo	Content
+Pauta	Posts
+Radar
+Métricas	Metrics
+Eventos	Events
+Eventos tech	Tech events
+Comédia	Comedy
+Oportunidades	Opportunities
+Painel	Dashboard
+Agentes	Agents
+Escuro	Dark
+Claro	Light
++ Capturar	+ Capture
+Bom dia,	Good morning,
+Boa noite,	Good evening,
+Bia
+Bia Duarte
+Hoje, {}, tem # coisas esperando você.	It's {}, and # things are waiting for you.
+Hoje, {}, tem # coisa esperando você.	It's {}, and # thing is waiting for you.
+Hoje, {}, tem {} esperando você.	It's {}, and {} waiting for you.
+Próximo post:	Next post:
+, # às #.	, # at #.
+Novidades na sua agenda	New on your calendar
+Já vi	Got it
+Atenção	Heads-up
+Novo	New
+Mudou	Changed
+Saiu	Removed
+Entrevista e aula no mesmo horário	Interview and class at the same time
+#, #. A entrevista está na agenda secundária.	#, #. The interview is on your second calendar.
+Visto pelo agente da Agenda em #.	Spotted by the calendar agent on #.
+Sua agenda hoje	Your calendar today
+ver a semana	see the week
+Academia	Gym
+🏋️ Academia	🏋️ Gym
+📚 Aula de Node	📚 Node class
+🩺 Dentista	🩺 Dentist
+🛠️ Fila de Pão	🛠️ Bread Queue
+💖 Almoço em família	💖 Family lunch
+🚀 Revisar currículo	🚀 Polish my résumé
+📚 Estudo	📚 Study
+🩺 Consulta	🩺 Appointment
+💖 Encontro	💖 Catch-up
+[FÍSICO] {}	[FITNESS] {}
+[ESTUDO] {}	[STUDY] {}
+[SAÚDE] {}	[HEALTH] {}
+[PROJETO] {}	[PROJECT] {}
+[PESSOAL] {}	[PERSONAL] {}
+[CARREIRA] {}	[CAREER] {}
+Entrevista com a Ponte Fictícia	Interview with Fictional Bridge
+Papo com a Aurora Fictícia	Chat with Fictional Aurora
+físico	fitness
+estudo	study
+saúde	health
+projeto	project
+pessoal	personal
+carreira	career
+conteúdo	content
+trabalho	work
+espiritual	spiritual
+autocuidado	self-care
+organização	admin
+Dois compromissos no mesmo horário	Two things at the same time
+domingo	Sunday
+segunda	Monday
+terça	Tuesday
+quarta	Wednesday
+quinta	Thursday
+sexta	Friday
+sábado	Saturday
+segunda-feira	Monday
+Domingo	Sunday
+Segunda	Monday
+Terça	Tuesday
+Quarta	Wednesday
+Quinta	Thursday
+Sexta	Friday
+Sábado	Saturday
+Seg	Mon
+Ter	Tue
+Qua	Wed
+Qui	Thu
+Sex	Fri
+Sáb	Sat
+Dom	Sun
+Domingo #	Sunday #
+Segunda #	Monday #
+Terça #	Tuesday #
+Quarta #	Wednesday #
+Quinta #	Thursday #
+Sexta #	Friday #
+Sábado #	Saturday #
+domingo #	Sunday #
+segunda #	Monday #
+terça #	Tuesday #
+quarta #	Wednesday #
+quinta #	Thursday #
+sexta #	Friday #
+sábado #	Saturday #
+janeiro	January
+fevereiro	February
+março	March
+abril	April
+maio	May
+junho	June
+julho	July
+agosto	August
+setembro	September
+outubro	October
+novembro	November
+dezembro	December
+{} de #	{} #
+jan	Jan
+fev	Feb
+mar	Mar
+abr	Apr
+mai	May
+jun	Jun
+jul	Jul
+ago	Aug
+set	Sep
+out	Oct
+nov	Nov
+dez	Dec
+# jan	# Jan
+# fev	# Feb
+# mar	# Mar
+# abr	# Apr
+# mai	# May
+# jun	# Jun
+# jul	# Jul
+# ago	# Aug
+# set	# Sep
+# out	# Oct
+# nov	# Nov
+# dez	# Dec
+{} a {} #	{} to {} #
+{} a {}	{} to {}
+Ver	View
+Resolver	Fix
+Responder	Reply
+Responder: {}	Reply: {}
+Confirmar o horário da conversa	Confirm the interview time
+# vagas novas pra olhar	# new jobs to look at
+# vaga nova pra olhar	# new job to look at
+# de PHP, Laravel ou Vue, no começo da lista	# with PHP, Laravel or Vue, at the top of the list
+# dias sem post nos próximos #	# days with no post in the next #
+# dia sem post nos próximos #	# day with no post in the next #
+Agendar	Schedule
+Agendar post	Schedule post
+Agendar post: {}	Schedule post: {}
+Texto aprovado, sai {}	Text approved, goes out {}
+Preencher	Fill in
+Preencher # trecho: {}	Fill in # gap: {}
+Preencher # trechos: {}	Fill in # gaps: {}
+Sai {}. LinkedIn #	Goes out {}. LinkedIn #
+Sai {}. {}	Goes out {}. {}
+Dá pra adiantar (#)	Get ahead (#)
+Escolher	Choose
+Escolher entre #	Choose from #
+Escolher a espontânea de {}: # opções	Choose {}'s casual post: # options
+Opcional, pode pular.	Optional, you can skip it.
+Seu painel	Your dashboard
+Organizar painel	Arrange dashboard
+Concluir	Done
+Posts medidos	Posts measured
+▼ # % vs. período anterior	▼ #% vs. previous period
+▼ #% vs. período anterior	▼ #% vs. previous period
+▲ #% vs. período anterior	▲ #% vs. previous period
+sem base de comparação	nothing to compare with
+Impressões	Impressions
+Alcance (soma por post)	Reach (sum per post)
+Alcance	Reach
+Seguidores novos	New followers
+Taxa de engajamento	Engagement rate
+Comentários de outras pessoas	Comments from other people
+Salvamentos e compartilhamentos	Saves and shares
+Visitas ao perfil	Profile visits
+Semana editorial	Editorial week
+ver tudo	see all
+# a #	# to #
+# de # dias com post	# of # days with a post
+Sem post	No post
+Nada ainda	Nothing yet
++ Escrever	+ Write
+#, hoje	#, today
+agendado · #	scheduled · #
+aprovado · #	approved · #
+rascunho	draft
+aprovado	approved
+agendado	scheduled
+publicado	published
+descartado	discarded
+Meta da semana	Weekly goal
+# de # dias no ar	# of # days live
+Semana de # · # agendado(s)	Week of # · # scheduled
+# seguidores	# followers
++# desde #	+# since #
+Anotar	Log it
+Radar da semana	This week's radar
+🔥 hoje	🔥 today
+🔥 ontem	🔥 yesterday
+🔥 há # dias	🔥 # days ago
+fonte	source
+Fonte	Source
+tech
+humor
+Blog fictício	Fictional blog
+Revista fictícia	Fictional magazine
+Caderno fictício	Fictional notebook
+Exemplo: guia novo sobre filas em PHP	Example: new guide to queues in PHP
+Exemplo: o que muda na nova versão do framework	Example: what changes in the new framework version
+Exemplo: avaliando agentes sem adivinhação	Example: evaluating agents without guesswork
+Exemplo: livro sobre mapas imaginários	Example: a book about imaginary maps
+Exemplo: por que reuniões viram e-mail	Example: why meetings become emails
+Resumo curto que o agente escreveria depois de ler a fonte.	Short summary the agent would write after reading the source.
+Conversa com o seu projeto de filas.	Fits your queue project.
+Lista das mudanças que quebram código antigo.	A list of changes that break older code.
+Você mantém dois projetos na versão anterior.	You maintain two projects on the previous version.
+Como montar uma lista de casos com resposta esperada.	How to build a list of cases with expected answers.
+Serve de gancho para falar de documentação.	A good hook for talking about documentation.
+Cena do cotidiano que rende um post curto.	An everyday scene that would make a short post.
+O bug que só aparecia na sexta	The bug that only showed up on Fridays
+Como escolhi a fila do meu projeto	How I picked my project's queue
+Bastidores da Fila de Pão	Behind the scenes of Bread Queue
+Espontânea A	Casual A
+Espontânea B	Casual B
+Toda sexta, 17h, a mesma fila travava. E eu jurando que era o café.	Every Friday at 5 pm, the same queue got stuck. And I swore it was the coffee.
+Comparei duas opções e fiquei com a mais sem graça. Explico por quê.	I compared two options and went with the boring one. Here is why.
+O projeto nasceu numa padaria cheia. [conta aqui: o que você percebeu na fila]	The project was born in a crowded bakery. [tell it here: what you noticed in the queue]
+Meu commit mais honesto do ano: 'agora vai (não foi)'.	My most honest commit of the year: 'this time it works (it did not)'.
+Documentação é um bilhete pra você mesma daqui a seis meses.	Documentation is a note to yourself six months from now.
+{}…	{}…
+Melhores horários	Best times
+{}, #–#h	{}, #:00–#:00
+#º	#
+média # · # post(s)	average # · # post(s)
+amostra pequena	small sample
+Próximos eventos	Upcoming events
+Encontro Fictício de PHP	Fictional PHP Meetup
+Hackathon Inventado da Mobilidade	Made-up Mobility Hackathon
+presencial	in person
+online
+remoto	remote
+híbrido	hybrid
+Gratuito	Free
+Pago	Paid
+site
+Voluntariado aberto ou abrindo	Volunteering open or opening soon
+aberta	open
+a abrir	opening soon
+a confirmar	to be confirmed
+encerrada	closed
+Mentoria de programação para iniciantes	Programming mentoring for beginners
+Instituto Fictício Farol	Fictional Lighthouse Institute
+Biblioteca Fictícia da Vila	Fictional Village Library
+Contação de histórias	Storytelling
+Duas horas por semana.	Two hours a week.
+Sábados de manhã.	Saturday mornings.
+vaga	opening
+Projetos em movimento	Active projects
+fila-de-pao
+agenda-da-vila
+estudos-node
+# commits em # dias	# commits in # days
+Notas fixadas	Pinned notes
+Falar do dia em que o teste pegou o erro antes de mim.	Write about the day a test caught the bug before I did.
+Últimas execuções	Latest runs
+deu certo	succeeded
+com ressalvas	partly done
+falhou	failed
+Muricy
+Nina
+Max
+Débora
+Jorginho
+Suelen
+Lucinda
+Cadinho
+Nilo
+# compromisso novo e # choque encontrado	# new event and # clash found
+# vagas novas e # empresa esperando resposta	# new jobs and # company waiting for a reply
+Nada mudou	Nothing changed
+# vagas novas	# new jobs
+# shows conferidos	# shows checked
+# repositórios conferidos	# repositories checked
+# pautas da semana	# post ideas for the week
+# oportunidades conferidas	# opportunities checked
+Mais	More
+Recolher o menu	Collapse the menu
+Abrir o menu	Expand the menu
+Expandir o menu	Expand the menu
+Alternar tema	Switch theme
+Tema	Theme
+Buscar em tudo (tecle /)	Search everything (press /)
+Buscar em tudo	Search everything
+Rodolfo, o gato laranja, se espreguiçando na mesa de trabalho	Rodolfo, the orange cat, stretching on the desk
+Rodolfo, o gato laranja, dormindo na mesa de trabalho	Rodolfo, the orange cat, asleep on the desk
+Acordando o Rodolfo e buscando seus dados…	Waking Rodolfo up and loading your data…
+O que fazer	To do
+Subir	Move up
+Descer	Move down
+Largura	Width
+Ocultar	Hide
+Mudar de semana	Change week
+Semana anterior	Previous week
+Próxima semana	Next week
+# dias com post no ar, # agendados	# days with a live post, # scheduled
+Total hoje	Total today
+Total de seguidores hoje	Total followers today
+Evolução do total de seguidores	Total followers over time
+Seções principais	Main sections
+Minha semana	My week
+De domingo # a domingo #, # compromissos	Sunday # to Sunday #, # events
+De domingo # a domingo #, # compromisso	Sunday # to Sunday #, # event
+De domingo # a domingo #	Sunday # to Sunday #
+Esta semana	This week
+cuida da sua agenda	looks after your calendar
+Me conta como quer a semana, do seu jeito. Eu mostro o que vai mudar e só gravo quando você deixar.	Tell me how you want your week to look, in your own words. I'll show you what changes and only save when you say so.
+Enviar	Send
+Atualizar	Refresh
+Abrir o Google Agenda	Open Google Calendar
+Buscando sua semana no Google Agenda…	Loading your week from Google Calendar…
+Livre	Free
+agenda Entrevistas	Interviews calendar
+Entrevistas	Interviews
+Conversa com a Muricy	Chat with Muricy
+Mensagem pra Muricy	Message to Muricy
+Adicionar em {}	Add on {}
+Calendário	Calendar
+Quadro	Board
+Categoria: tudo	Category: all
+novidade	news
+artigo	article
+espontânea	casual
+espontânea · {}	casual · {}
++ Novo post	+ New post
+O que vai ao ar e quando. Nada é publicado sem a sua aprovação.	What goes live and when. Nothing is published without your approval.
+Calendário de posts	Post calendar
+Semana	Week
+Mês	Month
+Baixar todos os textos	Download all texts
+LinkedIn
+LinkedIn #
+Medium
+Medium #
+dev.to
+dev.to #
+rascunho · tracejado = espontânea · ⚠ falta texto	draft · dashed = casual · ⚠ missing text
+Como ver a pauta	How to view posts
+Categoria	Category
+Período	Period
+{} · LinkedIn · {}	{} · LinkedIn · {}
+{} · Medium · {}	{} · Medium · {}
+{} · dev.to · {}	{} · dev.to · {}
+falta texto ou trecho a preencher	missing text or a gap to fill in
+Status: tudo	Status: all
+Status
+novo	new
+salvo	saved
+usado	used
++ Ideia	+ Idea
++ Tópico	+ Topic
++ Nota	+ Note
+Pautas e ideias pra escolher. Gostou de uma? Toque em “Virar rascunho”.	Topics and ideas to choose from. Like one? Tap “Turn into draft”.
+Quentes	Hot
+Tecnologia	Technology
+Livros	Books
+livros	books
+Outras ideias	Other ideas
+Espontâneas	Casual
+Minhas notas	My notes
+Só o que foi publicado nos últimos # dias, do mais novo pro mais antigo.	Only what came out in the last # days, newest first.
+Novidades com mais de duas semanas saem daqui sozinhas. Nada é apagado, e o que você salvou continua.	News older than two weeks leaves this list by itself. Nothing is deleted, and what you saved stays.
+backend
+IA	AI
+mercado	market
+repertorio	repertoire
+relevância #	relevance #
+Pra você:	For you:
+Abrir fonte	Open source
+Virar rascunho	Turn into draft
+Salvar	Save
+Descartar	Discard
+Editar	Edit
+Excluir	Delete
+Remover dos salvos	Remove from saved
+Tipo: tudo	Type: all
+Assunto do radar	Radar topic
++ Projeto	+ Project
+O veredito é uma sugestão do agente. Você decide em “Editar”. Ele confere todo sábado.	The verdict is the agent's suggestion. You decide in “Edit”. It checks every Saturday.
+Veredito: tudo	Verdict: all
+Virar case	Make it a case study
+Manter como está	Keep as is
+Arquivar	Archive
+virar case	make it a case study
+manter	keep
+arquivar	archive
+README: tudo	README: all
+em dia	up to date
+desatualizado	outdated
+incompleto	incomplete
+sem README	no README
+Pendências: tudo	To-dos: all
+Com pendência	With to-dos
+Sem pendência	Nothing to do
+README em dia	README up to date
+README desatualizado	README outdated
+README incompleto	README incomplete
+README sem README	no README
+com descrição	has a description
+sem descrição	no description
+descrição não conferida	description not checked
+Tem problema claro, testes e demo.	It has a clear problem, tests and a demo.
+Falta só o deploy e a tela de erro.	Only the deploy and the error screen are missing.
+São exercícios de curso.	These are course exercises.
+O que falta	What's missing
+gravar um GIF curto	record a short GIF
+deploy
+README com capturas	README with screenshots
+Última mudança em #	Last change on #
+Veredito	Verdict
+README
+Pendências	To-dos
+Nenhum projeto com esses filtros.	No projects match these filters.
++ Vaga	+ Job
+Vagas novas	New jobs
+Candidaturas	Applications
+Sem retorno	No reply
+Encerradas	Closed
+Quem está esperando algo de você.	Who is waiting for something from you.
+em processo	in process
+Boletim	Newsletter
+Outra fonte	Another source
+Backend Developer
+Full Stack Developer
+AI Engineer
+PHP Backend Engineer
+Desenvolvedora PHP Laravel	PHP Laravel Developer
+Desenvolvedora Vue	Vue Developer
+Desenvolvedora Backend	Backend Developer
+Ponte Fictícia	Fictional Bridge
+Aurora Fictícia	Fictional Aurora
+Nuvem Inventada	Made-up Cloud
+Lagoa Imaginária	Imaginary Lagoon
+Trilha Faz de Conta	Make-believe Trail
+Serra Inventada	Made-up Mountains
+Maré de Mentira	Pretend Tide
+Brasil	Brazil
+O que fazer:	What to do:
+Vaga inventada para a demonstração.	Job made up for the demo.
+Resposta pronta em português	Reply ready in Portuguese
+Resposta pronta em inglês	Reply ready in English
+inglês	English
+Oi! Obrigada pelo retorno. Terça às 10h funciona bem pra mim.	Hi! Thanks for getting back to me. Tuesday at 10 am works well for me.
+desde #	since #
+Copiar resposta	Copy reply
+Já respondi	I replied
+Encerrar	Close
+Vagas por etapa	Jobs by stage
+Shows em {} dos comediantes que você acompanha. O radar procura a cada # dias.	Shows in {} by the comedians you follow. The radar searches every # days.
+Porto Alegre e Canoas	Porto Alegre and Canoas
+Porto Alegre
+Canoas
+Artista: tudo	Artist: all
+Cidade: tudo	City: all
+Mês: tudo	Month: all
+Artista	Artist
+Cidade	City
+Comediante Inventada	Made-up Comedian
+Dupla de Mentira	Pretend Duo
+Teatro Fictício	Fictional Theatre
+Casa Imaginária	Imaginary House
+Ingressos	Tickets
+Pôr na agenda	Add to calendar
+Pôr na Agenda	Add to calendar
+Não quero	Not interested
+Ver os que não quero (#)	See the ones I skipped (#)
+Voltar	Back
+Quero de novo	I want it again
+na agenda	on the calendar
+Tirado da lista	Removed from the list
+Desfazer	Undo
+Métricas do LinkedIn	LinkedIn metrics
+Atualizar do Zernio	Refresh from Zernio
+Importar post pela URL	Import post by URL
++ Registrar à mão	+ Log by hand
+Importar CSV	Import CSV
+Exportar CSV	Export CSV
+Atualizado do Zernio em # às #. Envios por post não vêm do Zernio: continuam manuais.	Refreshed from Zernio on # at #. Sends per post don't come from Zernio: they stay manual.
+# dias	# days
+# ano	# year
+Tudo	All
+Gráficos: {}	Charts: {}
+Interações	Interactions
+Engajamento	Engagement
+Modalidade: tudo	Kind: all
+Formato: tudo	Format: all
+editorial
+outro	other
+imagem	image
+texto	text
+carrossel	carousel
+vídeo	video
+documento	document
+link
+enquete	poll
+Meta e seguidores	Goal and followers
+Os cartões usam só o período. Gráficos e tabela usam também categoria, formato e busca. Engajamento = (reações + comentários + compartilhamentos + salvamentos + envios) ÷ impressões.	Cards use only the period. Charts and table also use category, format and search. Engagement = (reactions + comments + shares + saves + sends) ÷ impressions.
+Impressões por post	Impressions per post
+Alcance por post	Reach per post
+Seguidores novos por post	New followers per post
+Mapa de horários (média por post)	Time map (average per post)
+Mais escuro ou intenso = média maior. Célula vazia = nenhum post nesse horário.	Darker or stronger = higher average. Empty cell = no post at that time.
+Média por categoria	Average by category
+Média por modalidade	Average by kind
+Média por subtipo (espontâneas)	Average by subtype (casual)
+Mesma idade: impressões em 24h, 48h e 72h	Same age: impressions at 24h, 48h and 72h
+Modalidade	Kind
+24h
+48h
+72h
+Média de impressões na mesma idade do post, entre os que têm o número anotado (entre parênteses, quantos). Preencha em “Editar os números”.	Average impressions at the same post age, among those with a logged number (how many, in brackets). Fill it in under “Edit numbers”.
+Média por formato	Average by format
+Leitura da semana	This week's reading
+Analisar com Claude	Analyse with Claude
+A leitura aparece depois que houver métricas registradas.	The reading shows up once there are metrics logged.
+Todos os posts	All posts
+Quando ↓	When ↓
+Quando	When
+Post
+Seguidores	Followers
+Engaj.	Engag.
+Fila não é bala de prata	A queue is not a silver bullet
+Meu primeiro plugin	My first plugin
+Código legado também ensina	Legacy code teaches too
+Testes que me salvaram	Tests that saved me
+abrir	open
+Métrica dos gráficos	Chart metric
+Formato	Format
+{} #–#: sem posts	{} #–#: no posts
+{} #–#: {}	{} #–#: {}
++ Evento	+ Event
++ Hackathon
+Marque “Quero ir” e o prazo aparece no Resumo da semana.	Mark “I want to go” and the deadline shows up in the Weekly review.
+Próximos	Upcoming
+Meus	Mine
+Sem data	No date
+Hackathons e desafios	Hackathons and challenges
+Eventos com data confirmada. Marque “Quero ir” e eles entram em Meus.	Events with a confirmed date. Mark “I want to go” and they move to Mine.
+Valor: tudo	Price: all
+Prioridade: tudo	Priority: all
+Alta	High
+Média	Medium
+Baixa	Low
+em # dias	in # days
+faltam # dias	# days left
+prioridade alta	high priority
+prioridade média	medium priority
+prioridade baixa	low priority
+Quero ir	I want to go
+Inscrita	Registered
+Não vou	Not going
+Grupos de eventos	Event groups
+Valor	Price
+Prioridade	Priority
+Meu status em {}	My status for {}
++ Oportunidade	+ Opportunity
+Todas	All
+Me interessam	I'm interested
+Voluntariado	Volunteering
+Comunidades	Communities
+Extensão	Outreach
+Mentoria	Mentoring
+Voluntariado, comunidades, extensão e mentoria num lugar só. O agente procura aos domingos.	Volunteering, communities, outreach and mentoring in one place. The agent searches on Sundays.
+Inscrições: tudo	Sign-ups: all
+Setor: tudo	Sector: all
+Outros setores	Other sectors
+Prazo # · verificado em # ·	Deadline # · checked on # ·
+verificado em # ·	checked on # ·
+Ver vaga	View opening
+Tenho interesse	I'm interested
+Tipo de oportunidade	Type of opportunity
+Inscrições	Sign-ups
+Setor	Sector
+Marcar como revisada	Mark as reviewed
+Tudo que importa dos próximos # dias, pra fechar a semana em # minutos.	Everything that matters in the next # days, to wrap up the week in # minutes.
+Entrevistas e compromissos importantes	Interviews and important events
+Ver agenda	View calendar
+{}, até #, agenda Entrevistas	{}, until #, Interviews calendar
+{}, até #	{}, until #
+Horários que batem	Clashing times
+# às #	# to #
+com	with
+Pedir ajuda pra Muricy	Ask Muricy for help
+Prazos em # dias	Deadlines in # days
+Nenhum prazo chegando.	No deadlines coming up.
+Ver vagas	View jobs
+novas pra olhar	new to look at
+candidaturas em # dias	applications in # days
+retornos em # dias	replies in # days
+Posts
+Ver pauta	View posts
+no ar em # dias	live in # days
+impressões deles	impressions from them
+dias sem post à frente	days ahead with no post
+Faltam: {}.	Missing: {}.
+O que os agentes fizeram	What the agents did
+Ver agentes	View agents
+#x
+Muricy, agenda	Muricy, calendar
+Nina, vagas	Nina, jobs
+Max, pautas	Max, post ideas
+Lucinda e Cadinho, domingo	Lucinda and Cadinho, Sunday
+Débora, comédia	Débora, comedy
+Jorginho, projetos	Jorginho, projects
+Suelen, hackathons
+Suelen, eventos tech	Suelen, tech events
+Nilo, faxina do Gmail	Nilo, Gmail clean-up
+Max, espontâneas	Max, casual posts
+Quem trabalha pra você, o que fez e se deu certo.	Who works for you, what they did and whether it worked.
+Toque pra ver o status ao vivo e poder ligar ou desligar. Na primeira vez, o Claude pede sua autorização.	Tap to see live status and turn agents on or off. The first time, Claude asks for your permission.
+Ver ao vivo	See live
+Saúde do Divino	Divino's health
+Copiar agora	Back up now
+Baixar arquivo	Download file
+Restaurar	Restore
+Seus dados	Your data
+salvando	saving
+Só você tem acesso.	Only you have access.
+Google Agenda	Google Calendar
+conectada	connected
+com problema	has a problem
+não conferida	not checked
+Lê as duas agendas e grava só na oficial.	Reads both calendars and writes only to the main one.
+LinkedIn (Zernio)
+atualizado {}	refreshed {}
+Só agenda ou muda post quando você confirma.	Only schedules or changes a post when you confirm.
+sem status ao vivo	no live status
+# agentes no total.	# agents in total.
+Cópia de segurança	Backup
+ainda não foi feita	not made yet
+A primeira acontece sozinha.	The first one happens by itself.
+feita em #	made on #
+# itens. Uma nova a cada # dias, quando você abre o painel.	# items. A new one every # days, when you open the dashboard.
+Cópia de segurança feita	Backup made
+Erros na tela	Screen errors
+nenhum em # dias	none in # days
+Se algo quebrar, fica anotado aqui.	If something breaks, it gets logged here.
+O que o Divino pode e não pode fazer	What Divino can and can't do
+Agenda:	Calendar:
+cria, muda e apaga só depois que você confirma. A Entrevistas nunca é alterada.	creates, changes and deletes only after you confirm. The Interviews calendar is never changed.
+LinkedIn:
+nenhum post sai sem a sua aprovação.	no post goes out without your approval.
+E-mail:	Email:
+os agentes leem, marcam e arquivam, e a faxina manda promoções pra lixeira. Ninguém envia e-mail por você.	agents read, label and archive, and the clean-up sends promotions to the bin. Nobody sends email for you.
+GitHub:
+só leitura.	read only.
+Vagas:	Jobs:
+quem se candidata e responde é você.	you are the one who applies and replies.
+Se algo falhar:	If something fails:
+a agenda mostra a última cópia, a Muricy tenta outro modelo e depois o ChatGPT, e cada agente tem “Tentar de novo”. Nada disso grava sem o seu ok.	the calendar shows the last copy, Muricy tries another model and then ChatGPT, and every agent has “Try again”. None of it saves without your ok.
+Acesso:	Access:
+o painel é privado. Se um dia for compartilhar o link, fale comigo antes: aqui tem agenda e candidaturas.	the dashboard is private. Think twice before sharing the link: it holds a calendar and job applications.
+Custos	Costs
+US$ #
+equivalente na API	API equivalent
+execuções	runs
+delas com medição	of them measured
+É quanto custaria pela tabela pública da API.	What it would cost at public API prices.
+Não é uma fatura:	This is not a bill:
+os agentes rodam no seu plano do Claude.	the agents run on your Claude plan.
+Preços	Prices
+conferidos em #.	checked on #.
+, conferidos em #.	, checked on #.
+# execuções	# runs
+# execução	# run
+# execuções, {}	# runs, {}
+# execução, {}	# run, {}
+a última levou # min	the last one took # min
+# com medição	# measured
+# mil tokens	# thousand tokens
+# mi tokens	# million tokens
+menos de US$ #	less than US$ #
+sem medição ainda	not measured yet
+Claude dentro do painel	Claude inside the dashboard
+# pedidos: Muricy e botões de texto	# requests: Muricy and text buttons
+# pedido: Muricy e botões de texto	# request: Muricy and text buttons
+estimado	estimated
+Me avisar em #% de US$	Warn me at #% of US$
+Salvar limite	Save limit
+por # dias	for # days
+sem limite	no limit
+Sua equipe	Your team
+📅 Organização	📅 Organisation
+📊 Conteúdo	📊 Content
+🔎 Investigação	🔎 Research
+Vê o que mudou nas duas agendas e avisa de choques.	Sees what changed on both calendars and warns about clashes.
+Última vez	Last run
+Próxima	Next run
+O que fez	What it did
+Pode	Can
+Lê o Google Agenda. Grava só no Divino.	Read Google Calendar. Write only to Divino.
+Histórico	History
+A Lucinda busca voluntariado e o Cadinho lê as suas métricas.	Lucinda looks for volunteering and Cadinho reads your metrics.
+Pesquisa na web. Grava só no Divino.	Search the web. Write only to Divino.
+Procura hackathons que aceitam o Brasil.	Looks for hackathons open to Brazil.
+nunca, ou não registrou	never, or not logged
+Ainda não deixou registro aqui.	No entries here yet.
+Atualiza a planilha de eventos e copia pra cá.	Updates the events spreadsheet and copies it here.
+Grava na planilha e no Divino.	Write to the spreadsheet and to Divino.
+Organiza a caixa de entrada.	Tidies up the inbox.
+Arquiva e manda pra lixeira. Nunca apaga de vez.	Archive and move to the bin. Never delete for good.
+Traz as pautas da semana pro Radar.	Brings the week's post ideas to the Radar.
+Lê o repositório de pautas. Grava só no Divino.	Read the ideas repository. Write only to Divino.
+Sugeria posts curtos. O Boletim faz isso agora.	Used to suggest short posts. The Newsletter does that now.
+Grava só no Divino.	Write only to Divino.
+Lê o e-mail do Boletim, atualiza as candidaturas e deixa respostas prontas.	Reads the Newsletter email, updates applications and prepares replies.
+Lê e marca e-mails. Não envia nada.	Read and label email. Send nothing.
+Procura shows em Porto Alegre e Canoas.	Looks for shows in Porto Alegre and Canoas.
+Confere README, descrição e situação dos repositórios.	Checks README, description and state of the repositories.
+Só lê o GitHub. Grava só no Divino.	Read GitHub. Write only to Divino.
+O que aconteceu	What happened
+Quem: tudo	Who: all
+Resultado: tudo	Result: all
+Quem	Who
+Resultado	Result
+Preferências que os agentes leem	Preferences the agents read
+Último episódio da série que já foi ao ar (número)	Last episode of the series that aired (number)
+Sites que o agente de tópicos pode usar (um por linha)	Sites the topics agent may use (one per line)
+Meus interesses (pesam na relevância)	My interests (they weigh on relevance)
+Tom dos posts	Tone of the posts
+O que procurar em voluntariado	What to look for in volunteering
+Repositórios a ignorar (um por linha)	Repositories to ignore (one per line)
+Salvar preferências	Save preferences
+Tudo rodando. Conferido às #.	Everything is running. Checked at #.
+tudo certo	all good
+Rodar agora	Run now
+Desligar	Turn off
+Ligar	Turn on
+desligado	off
+Tentar de novo	Try again
+Adicionar nota	Add note
+Nota	Note
+Tags (separadas por vírgula)	Tags (separated by commas)
+Link (https)
+Fixar no topo	Pin to the top
+não	no
+sim	yes
+Cancelar	Cancel
+Fechar	Close
+Compromisso	Event
+Nome	Name
+Cor	Colour
+a cor do tipo	the type's colour
+Lavanda	Lavender
+Verde-claro	Sage
+Uva	Grape
+Flamingo
+Banana
+Tangerina	Tangerine
+Pavão	Peacock
+Grafite	Graphite
+Mirtilo	Blueberry
+Manjericão	Basil
+Tomate	Tomato
+Dia	Day
+Começa	Starts
+Termina	Ends
+Onde	Where
+Tipo	Type
+Salvar na agenda	Save to calendar
+Criar na agenda	Create on calendar
+Apagar	Delete
+Criar	Create
+Novo na agenda	New event
+Agenda atualizada	Calendar refreshed
+Salvo na agenda	Saved to calendar
+Apagado da agenda	Deleted from calendar
+Está na agenda {}. Aqui é só pra ver: pra mudar, abra no Google.	It's on the {} calendar. View only here: open Google to change it.
+bia.entrevistas@example.com
+Bate com {} (#).	Clashes with {} (#).
+{}, # às #	{}, # to #
+Olhe, adapte o currículo e marque o que fez. O que não interessar, tire da lista.	Have a look, tailor your résumé and mark what you did. Take out what doesn't interest you.
+Minha stack primeiro	My stack first
+Mais compatíveis	Best match
+Mais recentes	Newest
+Tecnologia: tudo	Technology: all
+PHP, Laravel e Vue	PHP, Laravel and Vue
+Node, React e afins	Node, React and the like
+IA, Python e dados	AI, Python and data
+Outras	Others
+Compatibilidade: tudo	Match: all
+#% ou mais	#% or more
+Origem: tudo	Source: all
+Outras fontes	Other sources
+Link: tudo	Link: all
+Com link	With link
+Sem link	No link
+# de #	# of #
+encontrada #, abre em {}	found #, opens on {}
+encontrada #	found #
+example.com
+Expirou	Expired
+Currículo no GPT	Résumé in GPT
+Já me candidatei	I applied
+Como se candidatar:	How to apply:
+o link não veio no e-mail do Boletim.	the link did not come in the Newsletter email.
+Procurar a vaga	Search for the job
+Ordem	Order
+Compatibilidade	Match
+Origem	Source
+Link
+Seu post	Your post
+#. rascunho	#. draft
+#. aprovado	#. approved
+#. agendado	#. scheduled
+#. publicado	#. published
+Título	Title
+Dia planejado	Planned day
+Episódio nº	Episode no.
+Subtipo	Subtype
+cotidiano	everyday life
+opinião	opinion
+reflexão	reflection
+dica técnica	tech tip
+Artigo: Medium e dev.to recebem o artigo; LinkedIn recebe só o texto do post.	Article: Medium and dev.to get the article; LinkedIn gets only the post text.
+Textos deste post	Texts for this post
+Instrução copiada.	Prompt copied.
+Cole no ChatGPT, copie a resposta inteira e cole aqui embaixo.	Paste it into ChatGPT, copy the whole answer and paste it below.
+Usar no rascunho	Use in the draft
+Abrir o ChatGPT	Open ChatGPT
+Texto	Text
+Primeiro comentário (link do projeto ou da demo)	First comment (link to the project or demo)
+# caracteres de #	# of # characters
+Numerar como Episódio #	Number it as Episode #
+Copiar comentário	Copy comment
+prévia do texto	text preview
+A prévia aparece aqui.	The preview shows up here.
+Agendar no Zernio	Schedule in Zernio
+Horário de São Paulo. Sugestão #: padrão, ainda sem dados suficientes das suas métricas.	São Paulo time. Suggestion #: default, not enough data from your metrics yet.
+Horário de São Paulo. Sugestão #: {}	São Paulo time. Suggestion #: {}
+Anexar imagem ou vídeo	Attach image or video
+Sem anexo, o post sai só com texto. Sem 1º comentário.	With no attachment, the post is text only. No first comment.
+Também marcar na Google Agenda	Also add to Google Calendar
+Agendar por fora do Zernio	Schedule outside Zernio
+Copiar texto	Copy text
+Salvar horário e criar lembrete	Save time and create reminder
+Já agendei por fora	I scheduled it elsewhere
+Voltar pra rascunho	Back to draft
+Copiar	Copy
+𝗡𝗲𝗴𝗿𝗶𝘁𝗼	𝗕𝗼𝗹𝗱
+Levar pro GPT	Take it to GPT
+Reescrever com Claude	Rewrite with Claude
+Cole aqui a resposta do ChatGPT	Paste ChatGPT's answer here
+Resposta do ChatGPT	ChatGPT's answer
+Data	Date
+Horário	Time
+Selecione um trecho	Select some text
+Projeto: LinkedIn; Medium só se for uma novidade interessante.	Project: LinkedIn; Medium only if it is interesting news.
+Novidade: só LinkedIn.	News: LinkedIn only.
+Espontânea: só LinkedIn, curta e sem série. Não precisa de imagem, link, hashtag nem chamada.	Casual: LinkedIn only, short and not part of a series. No image, link, hashtag or call to action needed.
+Falta preencher # trecho. Próximo:	# gap left to fill in. Next:
+Faltam # trechos. Próximo:	# gaps left. Next:
+[conta aqui: o que você percebeu na fila]	[tell it here: what you noticed in the queue]
+Ir para o trecho	Go to the gap
+✓ Aprovar texto	✓ Approve text
+trechos pra preencher	gaps to fill in
+Espontânea de {}	Casual post for {}
+Escolha uma, ou nenhuma. Escolher descarta as outras, e dá pra desfazer.	Pick one, or none. Picking one discards the others, and you can undo it.
+Escolha uma por dia. Escolher descarta as outras do mesmo dia.	Pick one per day. Picking one discards the others for that day.
+Escolher esta	Pick this one
+Escolhida. As outras opções do dia foram descartadas.	Picked. The other options for the day were discarded.
+Abrir	Open
+Novo post	New post
+Agendado por fora para # às #. Se editar o texto aqui, atualize lá também.	Scheduled elsewhere for # at #. If you edit the text here, update it there too.
+Já foi ao ar ✓	It's live ✓
+Mudar horário	Change time
+Digite o total de seguidores.	Enter your total followers.
+Anotado	Logged
+Editar tópico	Edit topic
+Publicado em	Published on
+Relevância (# a #)	Relevance (# to #)
+Resumo	Summary
+Por que importa pra mim	Why it matters to me
+Editar ideia	Edit idea
+Gancho do post	Post hook
+Editar evento	Edit event
+Evento	Event
+Hackathon
+Desafio ou concurso	Challenge or contest
+Data (texto)	Date (text)
+Data de início	Start date
+Data de término	End date
+Prazo de inscrição ou envio	Sign-up or submission deadline
+Prêmio	Prize
+Prêmio:	Prize:
+Gratuito (stream)	Free (stream)
+A confirmar	To be confirmed
+Confirmado	Confirmed
+Cancelado	Cancelled
+Local	Place
+Site (https)	Website (https)
+Stack / assunto	Stack / topic
+Como me ajuda	How it helps me
+Observações	Notes
+Meu status	My status
+quero ir	I want to go
+inscrita	registered
+fui	I went
+não vou	not going
+Editar vaga voluntária	Edit volunteer opening
+Adicionar vaga voluntária	Add volunteer opening
+Organização	Organisation
+Ação / vaga	Activity / opening
+Área	Area
+Prazo	Deadline
+Verificado em	Checked on
+interessada	interested
+participando	taking part
+não quero	not interested
+Editar projeto	Edit project
+Repositório	Repository
+Último commit	Last commit
+Commits em # dias	Commits in # days
+O que mudou	What changed
+Sugestão de post	Post suggestion
+Vale artigo no Medium?	Worth a Medium article?
+Editar nota	Edit note
+Ver descartados	See discarded
+Esconder descartados	Hide discarded
+Rascunho	Draft
+Edite e aprove	Edit and approve
+Editar e aprovar	Edit and approve
+Aprovado	Approved
+Escolha o horário	Pick a time
+Medium: {}	Medium: {}
+dev.to: {}	dev.to: {}
+Agendado	Scheduled
+Na fila pra publicar	Queued to publish
+Publicado	Published
+Registre as métricas	Log the metrics
+Nada aqui	Nothing here
+Nada por aqui.	Nothing here.
+Adicionar ideia	Add idea
+Adicionar tópico	Add topic
+fixada	pinned
+post
+testes	tests
+Desafixar	Unpin
+Fixar	Pin
+Adicionar projeto	Add project
+Adicionar vaga	Add job
+Cargo	Role
+Empresa	Company
+Situação	Status
+Situação: tudo	Status: all
+avaliar	to review
+candidatada	applied
+pendente	pending
+em_processo	in process
+descartada	discarded
+Link da vaga (https)	Job link (https)
+Próximo passo ou situação	Next step or status
+Por que combina	Why it fits
+Descrição da vaga (vai junto pro GPT)	Job description (goes to GPT too)
+Resposta pronta	Ready reply
+Candidaturas dos últimos # dias e tudo que está em processo.	Applications from the last # days and everything in process.
+enviada	sent
+Me responderam	They replied
+Enviadas há mais de # dias sem resposta. Se alguém responder, o agente traz de volta.	Sent more than # days ago with no reply. If someone answers, the agent brings it back.
+desde #, # dias sem retorno	since #, # days with no reply
+Histórico do que já terminou.	A record of what's over.
+Pôr na agenda: {} às #?	Add to calendar: {} at #?
+Zernio: # post(s) novo(s), # atualizado(s)	Zernio: # new post(s), # updated
+Só pra post publicado direto no LinkedIn. O que você agenda pelo painel não precisa disso.	Only for posts published straight on LinkedIn. Whatever you schedule here doesn't need it.
+Link do post	Post link
+Link do post (https)	Post link (https)
+Importar	Import
+https://www.linkedin.com/...
+Registrar os números	Log the numbers
+Editar os números	Edit the numbers
+Post (título curto)	Post (short title)
+Data da postagem	Post date
+Reações	Reactions
+Mais detalhes: formato, comentários, salvamentos, cliques e outros	More details: format, comments, saves, clicks and others
+Subtipo (espontâneas)	Subtype (casual)
+Comentários	Comments
+Compartilhamentos	Shares
+Salvamentos	Saves
+Envios	Sends
+Cliques no link	Link clicks
+Medido em	Measured on
+Impressões em 24h	Impressions at 24h
+Impressões em 48h	Impressions at 48h
+Impressões em 72h	Impressions at 72h
+Desses comentários, quantos são meus	How many of those comments are mine
+Impulsionado?	Boosted?
+Gasto com impulsionamento (R$)	Boost spend (R$)
+Importar métricas (CSV)	Import metrics (CSV)
+Primeira linha com os nomes das colunas. Obrigatórias: titulo, data (AAAA-MM-DD ou DD/MM/AAAA), hora (HH:MM). Colunas aceitas:	First line with the column names. Required: titulo (title), data (date, YYYY-MM-DD or DD/MM/YYYY), hora (time, HH:MM). Accepted columns:
+titulo; categoria; subtipo; formato; data; hora; impressoes; alcance; seguidores_novos; reacoes; comentarios; reposts; salvamentos; envios; cliques; visitas_perfil; medido_em; imp_24h; imp_48h; imp_72h; comentarios_proprios; patrocinado; gasto; url; nota
+titulo;data;hora;impressoes;alcance
+Na demonstração esta resposta é fixa: aqui o Claude devolveria o texto ajustado. Nada foi enviado para nenhum serviço.	This answer is fixed in the demo: here Claude would return the adjusted text. Nothing was sent to any service.
+Na demonstração nada é enviado para redes sociais.	Nothing is sent to social media in the demo.
+Análise salva	Analysis saved
+Adicionar evento	Add event
+Os que você marcou como “Quero ir” ou “Inscrita”.	The ones you marked as “I want to go” or “Registered”.
+Você ainda não marcou nenhum. Use “Quero ir” nos outros grupos.	You haven't marked any yet. Use “I want to go” in the other groups.
+Ainda sem data. O agente reverifica toda segunda-feira.	No date yet. The agent checks again every Monday.
+Nenhum evento sem data nesse filtro.	No undated events match this filter.
+Dá pra participar enviando um projeto ou app, em ordem de prazo. O agente procura toda quarta.	You take part by submitting a project or app, sorted by deadline. The agent searches every Wednesday.
+prazo #	deadline #
+Criar na sua Google Agenda: [CARREIRA] Prazo hackathon: {}, dia #?	Create on your Google Calendar: [CAREER] Hackathon deadline: {}, on #?
+Criar na sua Google Agenda: [CARREIRA] Prazo voluntariado: {}, dia #?	Create on your Google Calendar: [CAREER] Volunteering deadline: {}, on #?
+Criar na sua Google Agenda: {}, dia #?	Create on your Google Calendar: {}, on #?
+Marcado: {}	Marked: {}
+Marcado	Marked
+O que você marcou com “Tenho interesse”.	What you marked with “I'm interested”.
+Você ainda não marcou nenhuma. Use “Tenho interesse” nas outras abas.	You haven't marked any yet. Use “I'm interested” in the other tabs.
+Vagas voluntárias em tecnologia e em outras áreas.	Volunteer openings in tech and other fields.
+Programas e grupos pra estudantes.	Programmes and groups for students.
+Nada com esses filtros.	Nothing matches these filters.
+Projetos de extensão da sua faculdade. Podem exigir matrícula.	Outreach projects at your university. Enrolment may be required.
+Pra mentorar ou ser mentorada, de graça.	To mentor or be mentored, for free.
+Encerradas e descartadas (#)	Closed and discarded (#)
+Voltar pras abertas	Back to open ones
+Vaga descartada	Opening discarded
+Semana revisada ✓	Week reviewed ✓
+Semana revisada. Mandou bem!	Week reviewed. Nicely done!
+Restaurar um backup	Restore a backup
+Antes de gravar, o painel mostra o que vai mudar. Nada é apagado.	Before saving, the dashboard shows what will change. Nothing is deleted.
+Arquivo de backup	Backup file
+Limpar conversa	Clear chat
+Limpar filtros	Clear filters
+Pensando…	Thinking…
+Posso gravar isso?	Shall I save this?
+Mudanças gravadas	Changes saved
+Criar: {}	Create: {}
+Mudar: {}	Change: {}
+Apagar: {}	Delete: {}
+Gravar na agenda	Save to calendar
+Gravando # de #…	Saving # of #…
+Pronto, gravei # mudança na sua agenda.	Done, I saved # change to your calendar.
+Pronto, gravei # mudanças na sua agenda.	Done, I saved # changes to your calendar.
+{}, # às #. Antes: # # às #	{}, # to #. Before: # # to #
+Bate com {} (# às #); {} (# às #)	Clashes with {} (# to #); {} (# to #)
+Bate com {} (# às #)	Clashes with {} (# to #)
+Não consegui responder agora. Sua mensagem ficou guardada, tenta de novo.	I can't answer right now. Your message is saved, try again.
+Plano B:	Plan B:
+o ChatGPT monta a proposta e o Divino confere do mesmo jeito.	ChatGPT writes the proposal and Divino checks it all the same.
+Levar pro ChatGPT	Take it to ChatGPT
+Tentar com a Muricy de novo	Try Muricy again
+Plano B: ChatGPT	Plan B: ChatGPT
+A instrução já está copiada, com os seus compromissos dos próximos # dias. Cole no ChatGPT, copie a resposta e cole aqui.	The prompt is copied, with your events for the next # days. Paste it into ChatGPT, copy the answer and paste it here.
+Conferir	Check
+Nada é gravado agora. O Divino confere datas, horários e choques, e você aprova.	Nothing is saved now. Divino checks dates, times and clashes, and you approve.
+Copiado	Copied
+Salvo	Saved
+{"itens":[…]}
+Não consegui ler sua Agenda agora.	I can't read your calendar right now.
+Enquanto isso, esta é a cópia de {}	Meanwhile, this is the copy from {}
+, só pra consulta. Pode faltar o que mudou depois.	, for reference only. Anything that changed later may be missing.
+O modelo de sempre falhou. Tentando com outro…	The usual model failed. Trying another one…
+A entrevista está na agenda secundária.	The interview is on your second calendar.
+Olhando sua agenda…	Looking at your calendar…
+O próximo post	The next post
+English
+Português
+book the gym on Thursday at 6pm
+#, #. {}	#, #. {}
+Analisando…	Analysing…
+Atualizando…	Refreshing…
+Buscando os números no Zernio… Envios por post não vêm do Zernio: continuam manuais.	Loading numbers from Zernio… Sends per post don't come from Zernio: they stay manual.
+Conferindo os agentes…	Checking the agents…
+Fazendo a cópia…	Making the backup…
+fazendo agora	running now
+Lendo suas duas agendas…	Reading both your calendars…
+Vê o que mudou nas duas agendas e avisa de choques. Lê o Google Agenda. Grava só no Divino.	Sees what changed on both calendars and warns about clashes. Can read Google Calendar. Writes only to Divino.
+php-backend-engineer
+Nenhuma opção para este dia.	No options for this day.
+Voltou como estava	Back to how it was
+Excluir este item?	Delete this item?
+Excluído	Deleted
+Preencha título, data e horário.	Fill in title, date and time.
+Nada pra copiar ainda.	Nothing to copy yet.
+Selecione o texto e use Ctrl+C	Select the text and press Ctrl+C
+Está na sua Agenda	It's on your calendar
+Dê um título ao post.	Give the post a title.
+Cole o link publicado na aba Medium primeiro.	Paste the published link in the Medium tab first.
+Cole a resposta do ChatGPT primeiro.	Paste ChatGPT's answer first.
+Texto no rascunho. Confira e salve.	The text is in the draft. Check it and save.
+Escreva o texto do LinkedIn antes.	Write the LinkedIn text first.
+O texto passou de # caracteres.	The text is over # characters.
+Descartado	Discarded
+Excluir este post de vez?	Delete this post for good?
+Escolha data e horário.	Pick a date and time.
+Escolha um horário entre # minutos e # meses a partir de agora.	Pick a time between # minutes and # months from now.
+Selecione um trecho primeiro.	Select some text first.
+Pronto. Revise antes de aprovar.	Done. Review it before approving.
+Registre posts com data e horário para descobrir seus melhores horários.	Log posts with date and time to find your best times.
+Sem dados.	No data.
+O gráfico aparece quando você registrar o primeiro post.	The chart shows up once you log your first post.
+Faltam as colunas titulo, data e hora.	The titulo, data and hora columns are missing.
+Registre métricas primeiro.	Log some metrics first.
+Claude não respondeu agora.	Claude did not answer this time.
+Nenhum texto pendente.	No pending texts.
+Esse compromisso mudou. Atualize a agenda.	That event changed. Refresh the calendar.
+Dê um nome.	Give it a name.
+Coloque o horário de começo.	Enter a start time.
+O fim precisa ser depois do começo.	The end must come after the start.
+Esse agente ainda não deixou registro no Divino.	This agent has no entries in Divino yet.
+Rodar a faxina agora? Ela arquiva e-mails e manda promoções pra lixeira do Gmail.	Run the clean-up now? It archives email and moves promotions to the Gmail bin.
+Rodar	Run
+Nenhum show marcado por enquanto. O radar procura a cada poucos dias.	No shows for now. The radar searches every few days.
+Na agenda. Falta comprar o ingresso!	On the calendar. Now go buy the ticket!
+Sem ler a sua agenda eu não consigo montar isso com segurança. Tente de novo daqui a pouco.	I can't draft this safely without reading your calendar. Try again in a bit.
+Nenhuma espontânea esperando. O Boletim manda as pautas da semana no sábado.	No casual posts waiting. The Newsletter sends the week's ideas on Saturday.
+Nenhum post no filtro. Clique em “Atualizar do Zernio”.	No posts match the filter. Click “Refresh from Zernio”.
+Nada encontrado.	Nothing found.
+Cole um link https do LinkedIn.	Paste an https LinkedIn link.
+Gerando link…	Creating link…
+Conferindo…	Checking…
+O texto está vazio.	The text is empty.
+Nada neste dia.	Nothing on this day.
+Vaga restaurada	Opening restored
+Conversa limpa	Chat cleared
+Isso é uma cópia, só pra consulta. Pra mudar, espere a Agenda voltar.	This is a copy, for reference only. To change it, wait for the calendar to come back.
+Marcada como expirada. Foi pra Encerradas	Marked as expired. Moved to Closed
+Anotado: respondida	Noted: replied
+Candidatura anotada. Boa sorte!	Application logged. Good luck!
+Anotado: em processo	Noted: in process
+Voltou pra lista	Back on the list
+Preferências salvas	Preferences saved
+Movido. Confira o agendamento no LinkedIn e o lembrete na Agenda: eles continuam lá.	Moved. Check the LinkedIn schedule and the calendar reminder: they are still there.
+Use os botões do post pra avançar de etapa.	Use the post's buttons to move to the next stage.
+Escolhida.	Picked.
+Voltou como rascunho, porque o texto mudou	Back to draft, because the text changed
+Não consegui fazer a cópia agora	I couldn't make the backup right now
+Limite salvo. Eu aviso no Hoje	Limit saved. I'll warn you in Today
+Sem limite	No limit
+Resposta incerta. Confira sua Agenda antes de tentar de novo.	Uncertain response. Check your calendar before trying again.
+Não consegui salvar na Agenda. Confira sua Agenda.	I couldn't save to the calendar. Check your calendar.
+Escolha a resposta	Choose the reply

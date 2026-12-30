@@ -3,11 +3,16 @@
 import { build } from "esbuild";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
+// node scripts/construir.mjs demo en  → dist/en/index.html, a mesma demonstração em inglês
 const alvo = process.argv[2] ?? "demo";
 if (!["demo", "privado"].includes(alvo)) throw new Error("Use: demo ou privado");
 const demo = alvo === "demo";
+const IDIOMA = demo && process.argv[3] === "en" ? "en" : "pt";
+const ingles = IDIOMA === "en";
 const ler = (p) => readFileSync(p, "utf8");
 const CONFIG = JSON.parse(ler(demo ? "config/demo.json" : "privado/config.json"));
+
+if (ingles) CONFIG.exemploPedido = "book the gym on Thursday at 6pm";
 
 const ARTE = {};
 for (const pasta of demo ? ["src/arte"] : ["src/arte", "privado"])
@@ -37,20 +42,28 @@ const { outputFiles } = await build({
   charset: "utf8",
   minify: demo,
   legalComments: "none",
-  define: { CONFIG: JSON.stringify(CONFIG), ARTE: JSON.stringify(ARTE) },
+  loader: { ".tsv": "text" },
+  define: { IDIOMA: JSON.stringify(IDIOMA), CONFIG: JSON.stringify(CONFIG), ARTE: JSON.stringify(ARTE) },
   plugins: [trocar],
 });
 const codigo = outputFiles[0].text.replaceAll("</script", "<\\/script");
 const estilo = ler("src/app/estilo.css") + (demo ? ler("src/demo/demo.css") : "");
+const endereco = "https://raabesmps.github.io/divino/";
+const descricao = ingles
+  ? "Demo of Divino, a personal dashboard run by a team of agents. Made-up data."
+  : "Demonstração do Divino, um painel pessoal com agentes. Dados inventados.";
 const cabecalho = demo
-  ? '<meta name="description" content="Demonstração do Divino, um painel pessoal com agentes. Dados inventados.">'
+  ? `<meta name="description" content="${descricao}">
+<link rel="alternate" hreflang="pt-BR" href="${endereco}">
+<link rel="alternate" hreflang="en" href="${endereco}en/">`
   : (CONFIG.cabecalho ?? "");
 
 const html = ler("src/app/modelo.html")
+  .replace('lang="pt-BR"', () => (ingles ? 'lang="en"' : 'lang="pt-BR"'))
   .replace("<!--CABECALHO-->", () => cabecalho)
   .replace("/*ESTILO*/", () => estilo)
   .replace("/*CODIGO*/", () => codigo);
-mkdirSync("dist", { recursive: true });
-const saida = demo ? "dist/index.html" : "dist/privado.html";
+const saida = !demo ? "dist/privado.html" : ingles ? "dist/en/index.html" : "dist/index.html";
+mkdirSync(ingles ? "dist/en" : "dist", { recursive: true });
 writeFileSync(saida, html);
 console.log(`${saida}: ${Math.round(html.length / 1024)} KB`);

@@ -1,5 +1,7 @@
 # Arquitetura
 
+[English](en/architecture.md)
+
 ```mermaid
 flowchart LR
   F[Fontes: e-mail, agenda, GitHub, web] --> A[Agentes agendados]
@@ -18,11 +20,11 @@ flowchart LR
 | --- | --- |
 | `src/core` | Regras puras em TypeScript: agenda, propostas, vagas, custos, cópia, plano B e o prompt da Muricy |
 | `src/app` | A tela. Usa `src/core`, não repete as regras |
-| `src/demo` | Dados inventados e versões de mentira do banco, dos conectores e da IA |
+| `src/demo` | Dados inventados, versões de mentira do banco, dos conectores e da IA, e a tradução para o inglês |
 | `evals` | Casos da Muricy, corretor e executor |
-| `scripts/construir.mjs` | Gera um HTML único, para a demonstração ou para o painel privado |
+| `scripts/construir.mjs` | Gera um HTML único, para a demonstração (português ou inglês) ou para o painel privado |
 
-O mesmo código gera as duas versões. A diferença é o arquivo de configuração: `config/demo.json` é público, e o meu fica em `privado/`, fora do Git.
+O mesmo código gera todas as versões. A diferença é o arquivo de configuração: `config/demo.json` é público, e o meu fica em `privado/`, fora do Git.
 
 ## Na produção
 
