@@ -1,0 +1,433 @@
+import { iso, somarDias } from "../core";
+
+/** Tudo aqui é inventado: pessoa, empresas, números, notícias e endereços. As datas acompanham o dia de hoje. */
+type Doc = { id: string } & Record<string, unknown>;
+const hoje = iso(new Date());
+const d = (n: number) => somarDias(hoje, n);
+const semana = (dia: string) => somarDias(dia, -((new Date(`${dia}T12:00:00`).getDay() + 6) % 7));
+const url = (p: string) => `https://example.com/${p}`;
+
+const post = (id: string, titulo: string, categoria: string, status: string, dia: string, hora: string, texto: string): Doc => ({
+  id,
+  titulo,
+  categoria,
+  status,
+  dia_sugerido: dia,
+  semana: semana(dia),
+  criado: d(-4),
+  linkedin: texto,
+  primeiro_comentario: "",
+  ...(status === "rascunho" ? {} : { agendar_data: dia, agendar_hora: hora }),
+});
+const vaga = (id: string, empresa: string, cargo: string, tecnologias: string, fit: number, mais: object = {}): Doc => ({
+  id,
+  empresa,
+  cargo,
+  tecnologias,
+  fit,
+  status: "avaliar",
+  analisada: d(-1),
+  local: "Brasil",
+  modalidade: "remoto",
+  origem: "Boletim",
+  link: url(`vagas/${id}`),
+  resumo: "Vaga inventada para a demonstração.",
+  ...mais,
+});
+const metrica = (n: number, i: number): Doc => {
+  const titulo = ["Fila não é bala de prata", "Meu primeiro plugin", "Código legado também ensina", "Testes que me salvaram"][
+    i % 4
+  ];
+  const base = 420 + ((i * 337) % 900);
+  return {
+    id: `m${i}`,
+    titulo,
+    categoria: ["novidade", "artigo", "projeto", "espontânea"][i % 4],
+    subtipo: i % 4 === 3 ? "humor" : "",
+    formato: i % 2 ? "imagem" : "texto",
+    data: d(-n),
+    hora: ["08:30", "12:15", "18:00"][i % 3],
+    impressoes: base,
+    alcance: Math.round(base * 0.71),
+    seguidores_novos: i % 5,
+    reacoes: Math.round(base * 0.03),
+    comentarios: 2 + (i % 6),
+    reposts: i % 3,
+    salvamentos: 1 + (i % 4),
+    envios: i % 2,
+    url: url(`posts/${i}`),
+  };
+};
+const run = (agente: string, n: number, hora: string, resumo: string, custo?: object): Doc => ({
+  id: `x-${agente}-${n}`,
+  agente,
+  quando: d(-n),
+  hora,
+  status: "ok",
+  itens: 3,
+  resumo,
+  ...(custo ? { custo } : {}),
+});
+const custo = (k: number) => ({
+  modelo: "claude-sonnet-5-6",
+  input: 900 * k,
+  output: 5200 * k,
+  cacheRead: 410000 * k,
+  cacheWrite: 38000 * k,
+});
+
+export const dados: Record<string, Doc[]> = {
+  topicos: [
+    {
+      id: "t1",
+      titulo: "Exemplo: guia novo sobre filas em PHP",
+      categoria: "backend",
+      fonte: "Blog fictício",
+      url: url("filas"),
+      publicado: d(-1),
+      criado: d(-1),
+      relevancia: 5,
+      status: "novo",
+      resumo: "Resumo curto que o agente escreveria depois de ler a fonte.",
+      porque: "Conversa com o seu projeto de filas.",
+    },
+    {
+      id: "t2",
+      titulo: "Exemplo: o que muda na nova versão do framework",
+      categoria: "backend",
+      fonte: "Revista fictícia",
+      url: url("versao"),
+      publicado: d(-2),
+      criado: d(-2),
+      relevancia: 4,
+      status: "novo",
+      resumo: "Lista das mudanças que quebram código antigo.",
+      porque: "Você mantém dois projetos na versão anterior.",
+    },
+    {
+      id: "t3",
+      titulo: "Exemplo: avaliando agentes sem adivinhação",
+      categoria: "IA",
+      fonte: "Blog fictício",
+      url: url("avaliar"),
+      publicado: d(-6),
+      criado: d(-6),
+      relevancia: 4,
+      status: "salvo",
+      resumo: "Como montar uma lista de casos com resposta esperada.",
+    },
+  ],
+  ideias: [
+    {
+      id: "i1",
+      titulo: "Exemplo: livro sobre mapas imaginários",
+      tipo: "livros",
+      status: "novo",
+      criado: d(-2),
+      publicado: d(-3),
+      fonte: "Caderno fictício",
+      url: url("mapas"),
+      resumo: "Serve de gancho para falar de documentação.",
+    },
+    {
+      id: "i2",
+      titulo: "Exemplo: por que reuniões viram e-mail",
+      tipo: "humor",
+      status: "novo",
+      criado: d(-1),
+      resumo: "Cena do cotidiano que rende um post curto.",
+    },
+  ],
+  projetos: [
+    {
+      id: "p1",
+      repo: "fila-de-pao",
+      url: url("fila-de-pao"),
+      veredito: "virar case",
+      motivo: "Tem problema claro, testes e demo.",
+      falta: ["gravar um GIF curto"],
+      readme: "ok",
+      descricao: "sim",
+      ultimo_commit: d(-3),
+      commits_7d: 6,
+      saude_em: d(-2),
+      status: "novo",
+    },
+    {
+      id: "p2",
+      repo: "agenda-da-vila",
+      url: url("agenda-da-vila"),
+      veredito: "finalizar",
+      motivo: "Falta só o deploy e a tela de erro.",
+      falta: ["deploy", "README com capturas"],
+      readme: "incompleto",
+      descricao: "sim",
+      ultimo_commit: d(-9),
+      saude_em: d(-2),
+      status: "novo",
+    },
+    {
+      id: "p3",
+      repo: "estudos-node",
+      url: url("estudos-node"),
+      veredito: "manter privado",
+      motivo: "São exercícios de curso.",
+      falta: [],
+      readme: "sem README",
+      descricao: "não",
+      ultimo_commit: d(-40),
+      saude_em: d(-2),
+      status: "novo",
+    },
+  ],
+  rascunhos: [
+    post(
+      "r1",
+      "O bug que só aparecia na sexta",
+      "novidade",
+      "agendado",
+      d(1),
+      "12:15",
+      "Toda sexta, 17h, a mesma fila travava.\n\nE eu jurando que era o café.",
+    ),
+    post(
+      "r2",
+      "Como escolhi a fila do meu projeto",
+      "artigo",
+      "aprovado",
+      d(2),
+      "08:30",
+      "Comparei duas opções e fiquei com a mais sem graça.\n\nExplico por quê.",
+    ),
+    post(
+      "r3",
+      "Bastidores da Fila de Pão",
+      "projeto",
+      "rascunho",
+      d(3),
+      "18:00",
+      "O projeto nasceu numa padaria cheia.\n\n[conta aqui: o que você percebeu na fila]",
+    ),
+    {
+      ...post("r4", "Espontânea A", "espontânea", "rascunho", d(2), "", "Meu commit mais honesto do ano: 'agora vai (não foi)'."),
+      opcao: "1",
+      subtipo: "humor",
+    },
+    {
+      ...post(
+        "r5",
+        "Espontânea B",
+        "espontânea",
+        "rascunho",
+        d(2),
+        "",
+        "Documentação é um bilhete pra você mesma daqui a seis meses.",
+      ),
+      opcao: "2",
+      subtipo: "reflexão",
+    },
+  ],
+  voluntariado: [
+    {
+      id: "v1",
+      org: "Instituto Fictício Farol",
+      acao: "Mentoria de programação para iniciantes",
+      status: "aberta",
+      modalidade: "remoto",
+      setor: "Tecnologia",
+      area: "ensino",
+      prazo: d(12),
+      url: url("farol"),
+      resumo: "Duas horas por semana.",
+      verificado: d(-2),
+      criado: d(-2),
+    },
+    {
+      id: "v2",
+      org: "Biblioteca Fictícia da Vila",
+      acao: "Contação de histórias",
+      status: "a confirmar",
+      modalidade: "presencial",
+      local: "Porto Alegre",
+      setor: "Outros setores",
+      area: "cultura",
+      url: url("biblioteca"),
+      resumo: "Sábados de manhã.",
+      verificado: d(-2),
+      criado: d(-2),
+    },
+  ],
+  eventos: [
+    {
+      id: "e1",
+      nome: "Encontro Fictício de PHP",
+      tipo: "Evento",
+      data_inicio: d(9),
+      data_fim: d(9),
+      prazo: d(5),
+      pago: "Gratuito",
+      status: "Confirmado",
+      prioridade: "Alta",
+      formato: "presencial",
+      local: "Porto Alegre",
+      site: url("encontro"),
+      stack: "PHP",
+      meu_status: "",
+    },
+    {
+      id: "e2",
+      nome: "Hackathon Inventado da Mobilidade",
+      tipo: "Hackathon",
+      data_inicio: d(20),
+      data_fim: d(22),
+      prazo: d(14),
+      pago: "Gratuito",
+      status: "Confirmado",
+      prioridade: "Média",
+      formato: "online",
+      site: url("hackathon"),
+      stack: "livre",
+      premio: "a confirmar",
+      meu_status: "",
+    },
+  ],
+  metricas: Array.from({ length: 16 }, (_, i) => metrica(2 + i * 4, i)),
+  notas: [
+    {
+      id: "n1",
+      texto: "Falar do dia em que o teste pegou o erro antes de mim.",
+      tags: "post, testes",
+      fixada: "sim",
+      criado: d(-1),
+    },
+  ],
+  execucoes: [
+    run("Agenda", 0, "07:10", "1 compromisso novo e 1 choque encontrado", custo(0.6)),
+    run("Vagas e respostas", 0, "07:40", "4 vagas novas e 1 empresa esperando resposta", custo(1)),
+    run("Agenda", 1, "07:10", "Nada mudou", custo(0.4)),
+    run("Vagas e respostas", 1, "07:40", "2 vagas novas", custo(0.8)),
+    run("Comédia", 2, "11:00", "3 shows conferidos", custo(0.7)),
+    run("Saúde dos projetos", 2, "14:43", "3 repositórios conferidos", custo(0.9)),
+    run("Pautas do Boletim", 3, "10:00", "7 pautas da semana"),
+    run("Voluntariado", 3, "17:00", "2 oportunidades conferidas"),
+  ],
+  insights: [],
+  config: [
+    {
+      id: "agenda_novidades",
+      quando: hoje,
+      rodada: `${hoje}-demo`,
+      visto: "",
+      itens: [
+        {
+          tipo: "atencao",
+          titulo: "Entrevista e aula no mesmo horário",
+          data: d(1),
+          hora: "15:00",
+          nota: "A entrevista está na agenda secundária.",
+        },
+      ],
+    },
+    { id: "zernio_sync", quando: new Date(Date.now() - 36e5).toISOString() },
+    { id: "custos", limite: 20 },
+    {
+      id: "estilo",
+      vocabulario: ["Frases curtas."],
+      estrutura: ["Começa por uma cena."],
+      honestidade: ["Só conta o que aconteceu."],
+      teste_final: [],
+    },
+  ],
+  seguidores: [21, 14, 7, 1].map((n, i) => ({ id: d(-n), data: d(-n), total: 1180 + i * 23 })),
+  compromissos: [],
+  vagas: [
+    vaga("aurora", "Aurora Fictícia", "Desenvolvedora PHP Laravel", "PHP, Laravel, Vue.js", 91),
+    vaga("nuvem", "Nuvem Inventada", "Full Stack Developer", "Node.js, React, TypeScript", 74),
+    vaga("lagoa", "Lagoa Imaginária", "AI Engineer", "Python, LLM", 63, { origem: "Outra fonte", link: "" }),
+    vaga("trilha", "Trilha Faz de Conta", "php-backend-engineer", "PHP, Symfony", 82),
+    vaga("ponte", "Ponte Fictícia", "Backend Developer", "PHP, Laravel", 88, {
+      status: "em_processo",
+      candidatada_em: d(-8),
+      resposta_em: hoje,
+      resposta_status: "responder",
+      resposta_idioma: "português",
+      detalhe: "Confirmar o horário da conversa",
+      resposta_texto: "Oi! Obrigada pelo retorno.\nTerça às 10h funciona bem pra mim.",
+    }),
+    vaga("serra", "Serra Inventada", "Desenvolvedora Vue", "Vue.js, Nuxt", 86, { status: "candidatada", candidatada_em: d(-12) }),
+    vaga("maré", "Maré de Mentira", "Desenvolvedora Backend", "PHP", 71, { status: "candidatada", candidatada_em: d(-45) }),
+  ],
+  shows: [
+    {
+      id: "s1",
+      artista: "Comediante Inventada",
+      data: d(10),
+      hora: "21:00",
+      cidade: "Porto Alegre",
+      local: "Teatro Fictício",
+      link: url("show1"),
+      meu_status: "",
+      visto_em: d(-2),
+    },
+    {
+      id: "s2",
+      artista: "Dupla de Mentira",
+      data: d(24),
+      hora: "20:00",
+      cidade: "Canoas",
+      local: "Casa Imaginária",
+      link: url("show2"),
+      meu_status: "",
+      visto_em: d(-2),
+    },
+  ],
+};
+
+export interface EventoDemo {
+  id: string;
+  summary: string;
+  start: object;
+  end: object;
+  colorId?: string;
+  location?: string;
+  status: string;
+}
+export const evento = (id: string, summary: string, dia: string, de: string, ate: string, colorId = ""): EventoDemo => ({
+  id,
+  summary,
+  colorId,
+  status: "confirmed",
+  start: { dateTime: `${dia}T${de}:00` },
+  end: { dateTime: `${dia}T${ate}:00` },
+});
+
+export const agendaOficial: EventoDemo[] = [
+  evento("a1", "[FÍSICO] 🏋️ Academia", d(0), "07:00", "08:00", "6"),
+  evento("a2", "[ESTUDO] 📚 Aula de Node", d(0), "19:00", "20:30", "7"),
+  evento("a3", "[ESTUDO] 📚 Aula de Node", d(1), "15:00", "16:30", "7"),
+  evento("a4", "[SAÚDE] 🩺 Dentista", d(2), "10:00", "11:00", "2"),
+  evento("a5", "[FÍSICO] 🏋️ Academia", d(3), "07:00", "08:00", "6"),
+  evento("a6", "[PROJETO] 🛠️ Fila de Pão", d(3), "14:00", "17:00", "3"),
+  evento("a7", "[PESSOAL] 💖 Almoço em família", d(4), "12:00", "14:00", "11"),
+  evento("a8", "[CARREIRA] 🚀 Revisar currículo", d(5), "09:30", "10:30", "9"),
+  evento("a9", "[FÍSICO] 🏋️ Academia", d(6), "07:00", "08:00", "6"),
+];
+export const agendaEntrevistas: EventoDemo[] = [
+  evento("b1", "Entrevista com a Ponte Fictícia", d(1), "15:30", "16:15"),
+  evento("b2", "Papo com a Aurora Fictícia", d(5), "11:00", "11:30"),
+];
+
+/** A cópia que a ronda da manhã guarda. É ela que aparece quando a agenda está fora do ar. */
+const guardar = (agenda: string) => (e: EventoDemo) => ({
+  id: e.id,
+  titulo: e.summary,
+  inicio: (e.start as { dateTime: string }).dateTime.slice(0, 16),
+  fim: (e.end as { dateTime: string }).dateTime.slice(0, 16),
+  agenda,
+});
+dados.config.push({
+  id: "agenda_snapshot",
+  lido_em: new Date(`${hoje}T07:13:00-03:00`).toISOString(),
+  ate: d(15),
+  itens: [...agendaOficial.map(guardar("oficial")), ...agendaEntrevistas.map(guardar("Entrevistas"))],
+});

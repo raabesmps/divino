@@ -1,0 +1,8 @@
+node_modules/
+dist/
+privado/
+.env
+*.log
+test-results/
+playwright-report/
+evals/resultados/

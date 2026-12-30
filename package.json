@@ -1,0 +1,32 @@
+{
+  "name": "divino",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Painel pessoal com uma equipe de agentes: a IA propõe, o código confere e uma pessoa aprova.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "construir": "node scripts/construir.mjs demo",
+    "demo": "npm run construir && node scripts/servir.mjs",
+    "conferir": "prettier --check . && eslint src/app/app.js && tsc",
+    "test": "vitest run",
+    "test:tela": "playwright test",
+    "avaliar": "tsx evals/rodar.ts",
+    "vazou": "node scripts/vazou.mjs",
+    "privado": "node scripts/construir.mjs privado"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

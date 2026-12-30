@@ -1,0 +1,33 @@
+{
+  "dono": "Bia",
+  "donoCompleto": "Bia Duarte",
+  "agenda2": "bia.entrevistas@example.com",
+  "agenda2Rotulo": "Entrevistas",
+  "pauteiro": "Boletim",
+  "cidades": "Porto Alegre e Canoas",
+  "zernioConta": "demo",
+  "postsDiariosDesde": "2026-01-01",
+  "minhaStack": {
+    "rotulo": "PHP, Laravel e Vue",
+    "regex": "php|laravel|vue|nuxt|symfony|wordpress"
+  },
+  "capas": {},
+  "jeito": [
+    "Título: [TIPO] emoji texto. Exemplo: \"[FÍSICO] 🏋️ Academia\".",
+    "Se já houver um igual na semana, repita o título e a cor dele."
+  ],
+  "agentes": {
+    "agenda": "demo-agenda",
+    "vagas": "demo-vagas",
+    "pautas": "demo-pautas",
+    "domingo": "demo-domingo",
+    "hackathons": "demo-hackathons",
+    "eventos": "demo-eventos",
+    "comedia": "demo-comedia",
+    "faxina": "demo-faxina",
+    "projetos": "demo-projetos",
+    "espontaneas": "demo-espontaneas"
+  },
+  "apelido": "Boletim",
+  "exemploPedido": "marca academia quinta às 18h"
+}

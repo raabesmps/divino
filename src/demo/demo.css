@@ -1,0 +1,41 @@
+#demo {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #2b1a4f;
+  color: #fff;
+  font:
+    500 14px/1.45 "Bricolage Grotesque",
+    system-ui,
+    sans-serif;
+}
+#demo p {
+  margin: 0;
+  max-width: 88ch;
+}
+#demo div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+}
+#demo label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+  min-height: 32px;
+}
+#demo input {
+  accent-color: #ff8a3d;
+  width: 16px;
+  height: 16px;
+}
+#demo a {
+  color: #ffc79a;
+}
