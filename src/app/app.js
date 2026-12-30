@@ -27,6 +27,7 @@ import {
   ehData,
   ehHora,
 } from "../core";
+import { plugar } from "divino:extra";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4885,6 +4886,35 @@ const I = {
   mentoria:
     '<path d="M4 5h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M19 9h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2v3l-3-3h-4"/>',
 };
+/* Encaixe para uma tela que só existe em uma das versões do painel. Na demonstração não há nenhuma. */
+const EXTRA = plugar({
+  $,
+  D,
+  F,
+  esc,
+  save,
+  open,
+  dlg,
+  ask,
+  toast,
+  render,
+  arte,
+  vagas,
+  today,
+  addDays,
+  icon: (k) => icon(k),
+  agenda: () => PX,
+  lerAgenda: () => pxLoad(),
+  semBanco: () => !db,
+});
+if (EXTRA) {
+  COLS.push(EXTRA.colecao);
+  D[EXTRA.colecao] = [];
+  PAGES[EXTRA.id] = [EXTRA.nome, EXTRA.pagina];
+  GRUPOS[0][2].splice(1, 0, EXTRA.id);
+  MAIN.splice(1, 2, EXTRA.id, "agenda");
+  I[EXTRA.id] = EXTRA.icone;
+}
 const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[k] || ""}</svg>`;
 const store = (k, v) => {
   try {
@@ -4970,6 +5000,7 @@ function render() {
         : empty("Nada encontrado."));
     return;
   }
+  if (EXTRA?.id === tab && lastTab === tab && EXTRA.ocupada()) return;
   if (tab === "visao" || tab === "resumo") pxLoad();
   if (tab === "agenda" || tab === "visao") {
     const w = tab === "agenda" ? calWeek || curWeek() : curWeek();

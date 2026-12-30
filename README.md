@@ -101,6 +101,7 @@ Os métodos estão em [Medição](docs/medicao.md), e os riscos que ainda depend
 
 - A demonstração usa uma pessoa inventada e respostas roteirizadas, sem IA. Ela prova a tela, a conferência e o plano B, não a qualidade do modelo.
 - O painel de verdade roda dentro do Claude, como artefato privado. Este repositório não instala os agentes nem conecta as suas contas.
+- O meu painel tem uma tela a mais, um planner pessoal. O encaixe dela está aqui (`src/demo/extra.js`), mas a tela fica fora do Git.
 - As regras estão em TypeScript, com testes. A tela ainda é um arquivo grande em JavaScript, [`app.js`](src/app/app.js), e dividi-lo é a próxima dívida a pagar.
 
 ## Como foi feito

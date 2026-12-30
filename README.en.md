@@ -101,6 +101,7 @@ The methods are in [Measurement](docs/en/measurement.md), and the risks that sti
 
 - The demo uses a fictional person and scripted answers, with no AI. It proves the interface, the checks and plan B, not the quality of the model.
 - The real dashboard runs inside Claude as a private artifact. This repository does not install the agents or connect your accounts.
+- My own dashboard has one extra screen, a personal planner. The slot for it is here (`src/demo/extra.js`), but the screen itself stays out of Git.
 - The rules are in TypeScript, with tests. The interface is still one large JavaScript file, [`app.js`](src/app/app.js), and splitting it is the next debt to pay.
 - Code, comments and the agents' prompts are in Portuguese. The demo and the documents are available in both languages.
 

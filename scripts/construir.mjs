@@ -2,6 +2,7 @@
 // node scripts/construir.mjs privado  → dist/privado.html, com privado/config.json (nunca vai para o Git)
 import { build } from "esbuild";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 // node scripts/construir.mjs demo en  → dist/en/index.html, a mesma demonstração em inglês
 const alvo = process.argv[2] ?? "demo";
@@ -22,6 +23,9 @@ for (const pasta of demo ? ["src/arte"] : ["src/arte", "privado"])
 const trocar = {
   name: "trocar-chaves",
   setup(b) {
+    b.onResolve({ filter: /^divino:extra$/ }, () => ({
+      path: resolve(!demo && existsSync("privado/planner/tela.js") ? "privado/planner/tela.js" : "src/demo/extra.js"),
+    }));
     b.onLoad({ filter: /src\/app\/app\.js$/ }, ({ path }) => ({
       loader: "js",
       contents: ler(path).replace(/\{\{(\w+)\}\}/g, (tudo, k) => {
@@ -47,7 +51,9 @@ const { outputFiles } = await build({
   plugins: [trocar],
 });
 const codigo = outputFiles[0].text.replaceAll("</script", "<\\/script");
-const estilo = ler("src/app/estilo.css") + (demo ? ler("src/demo/demo.css") : "");
+const estilo =
+  ler("src/app/estilo.css") +
+  (demo ? ler("src/demo/demo.css") : existsSync("privado/planner/tela.css") ? ler("privado/planner/tela.css") : "");
 const endereco = "https://raabesmps.github.io/divino/";
 const descricao = ingles
   ? "Demo of Divino, a personal dashboard run by a team of agents. Made-up data."
