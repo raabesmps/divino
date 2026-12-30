@@ -1174,8 +1174,17 @@ A IA voltou.	The AI is back.
 A agenda caiu. A semana continua na tela: é a última cópia guardada, só pra consulta.	The calendar is down. Your week is still on screen: this is the last saved copy, for reference only.
 A IA caiu. Mandei um pedido de exemplo: veja a Muricy avisar que falhou e oferecer o plano B.	The AI is down. I sent a sample request: watch Muricy say it failed and offer plan B.
 Uso dos agentes	Agent usage
-Execuções e tempo. O custo em dinheiro não aparece porque as tarefas agendadas não informam quantos tokens gastaram. Elas rodam no seu plano do Claude.	Runs and time. No dollar cost is shown because scheduled tasks don't report how many tokens they used. They run on your Claude plan.
-a última	the last one
 menos de # min	under # min
 # min	# min
 estimado pelo tamanho do texto	estimated from the text length
+de trabalho	of work
+Medindo	Measuring
+o tempo entra quando você toca em “Ver ao vivo”	time shows up once you tap “See live”
+Tempo entre o começo e o fim de cada execução, pelo relógio do Claude. Não é custo: as tarefas agendadas não informam quantos tokens gastaram.	Time between the start and end of each run, by Claude's clock. It is not cost: scheduled tasks don't report how many tokens they used.
+# execuções, # com tempo	# runs, # timed
+# execução, # com tempo	# run, # timed
+média de {}	average {}
+sem tempo ainda	no time yet
+a última levou mais que o dobro	the last one took over twice as long
+Nada novo nos e-mails.	Nothing new in the inbox.
+Ver mais (#)	See more (#)

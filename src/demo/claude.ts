@@ -92,12 +92,30 @@ function agenda() {
 }
 
 function agentes() {
+  const minutos: Record<string, number> = {
+    agenda: 2,
+    vagas: 1,
+    pautas: 2,
+    domingo: 3,
+    hackathons: 3,
+    eventos: 2,
+    comedia: 1,
+    faxina: 3,
+    projetos: 4,
+  };
   const manha = (n: number) => `${somarDias(iso(new Date()), n)}T10:00:00Z`;
   const lista = Object.entries(CONFIG.agentes).map(([k, id]) => ({
     id,
     enabled: k !== "espontaneas",
     next_run_at: manha(1),
-    last_run: { status: "ROUTINE_RUN_STATUS_SUCCEEDED", fired_at: manha(-1), finished_at: manha(-1).replace("10:00", "10:06") },
+    last_run:
+      k === "espontaneas"
+        ? undefined
+        : {
+            status: "ROUTINE_RUN_STATUS_SUCCEEDED",
+            fired_at: manha(-1),
+            finished_at: manha(-1).replace("10:00", `10:0${minutos[k] ?? 1}`),
+          },
   }));
   return (ferramenta: string, a: any) => {
     if (ferramenta === "update_trigger") {

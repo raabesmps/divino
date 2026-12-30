@@ -7,3 +7,4 @@ export * from "./planob";
 export * from "./propostas";
 export * from "./texto";
 export * from "./vagas";
+export * from "./tempo";

@@ -9,6 +9,8 @@ import {
   emDolar,
   extrairJson,
   FERRAMENTAS,
+  guardarTempos,
+  resumirTempo,
   fatiar,
   juntar,
   LETRAS_POR_TOKEN,
@@ -2746,6 +2748,7 @@ async function trLoad() {
     }
     TR = { state: "ok", list, at: Date.now(), err: null };
     store("agentesOk", "1");
+    await guardaTempos();
   } catch (e) {
     TR = { ...TR, state: "error", err: e };
   }
@@ -3368,41 +3371,60 @@ function custos(dias) {
 }
 const limiteUsd = () => num(get("config", "custos")?.limite);
 const segPeriodo = () =>
-  `<div class="seg" role="group" aria-label="Período">${["Hoje", "7 dias", "30 dias"].map((p) => `<button type="button" data-a="cper" data-id="${p}" aria-pressed="${(F.cper || "30 dias") === p}">${p}</button>`).join("")}</div>`;
+  `<div class="seg" role="group" aria-label="Período">${["Hoje", "7 dias", "30 dias"].map((p) => `<button type="button" data-a="cper" data-id="${p}" aria-pressed="${(F.cper || "7 dias") === p}">${p}</button>`).join("")}</div>`;
 const minutos = (m) => (m < 1 ? "menos de 1 min" : `${Math.round(m)} min`);
 /* As tarefas agendadas não recebem a contagem de tokens. Sem número medido, mostra só o que se sabe: execuções e tempo. */
-function usoCard(c) {
-  const mx = Math.max(...c.L.map((x) => x.n), c.p.n, 1);
-  const row = (n, sub, v, nota, qt) =>
-    `<div class="cst"><div><b>${n}</b><div class="small muted">${sub}</div></div><div class="cbar" aria-hidden="true"><i style="width:${qt ? Math.max(2, (qt / mx) * 100) : 0}%"></i></div><div class="cval">${v ? `<b>${v}</b>` : ""}<div class="small muted">${nota}</div></div></div>`;
+const tempos = () => get("config", "tempos")?.rodadas || {};
+async function guardaTempos() {
+  if (!db || !loaded.has("config")) return;
+  const novo = guardarTempos(tempos(), Object.fromEntries(Object.entries(TR.list).map(([id, t]) => [id, t.run])), today());
+  if (novo) await save("config", "tempos", { rodadas: novo });
+}
+function usoCard(c, dias) {
+  const de = addDays(today(), 1 - dias),
+    L = AGT.map((a) => ({
+      a,
+      ...resumirTempo(
+        D.execucoes.filter((x) => a.l.includes(x.agente)),
+        tempos()[a.t],
+        de,
+        today(),
+      ),
+    }))
+      .filter((x) => x.rodadas)
+      .sort((x, y) => y.segundos - x.segundos || y.rodadas - x.rodadas),
+    seg = L.reduce((n, x) => n + x.segundos, 0),
+    rod = L.reduce((n, x) => n + x.rodadas, 0),
+    mx = Math.max(...L.map((x) => x.segundos), 1),
+    vez = (n) => `${n} ${n === 1 ? "execução" : "execuções"}`;
+  const row = (n, sub, v, nota, qt, aviso = "") =>
+    `<div class="cst"><div><b>${n}</b><div class="small muted">${sub}</div>${aviso}</div><div class="cbar" aria-hidden="true"><i style="width:${qt ? Math.max(2, (qt / mx) * 100) : 0}%"></i></div><div class="cval">${v ? `<b>${v}</b>` : ""}<div class="small muted">${nota}</div></div></div>`;
   return `<section class="card" style="margin-top:14px" id="custos"><div class="head"><h2>Uso dos agentes</h2><span class="sp"></span>${segPeriodo()}</div>
- <p class="small muted">Execuções e tempo. O custo em dinheiro não aparece porque as tarefas agendadas não informam quantos tokens gastaram. Elas rodam no seu plano do Claude.</p>
- <div class="csts">${[...c.L]
-   .filter((x) => x.n)
-   .sort((a, b) => b.n - a.n)
-   .map((x) =>
-     row(
-       x.a.n,
-       `${x.n} ${x.n === 1 ? "execução" : "execuções"}`,
-       x.min != null ? minutos(x.min) : "",
-       x.min != null ? "a última" : "",
-       x.n,
-     ),
-   )
-   .join(
-     "",
-   )}${row("Claude dentro do painel", `${c.p.n} ${c.p.n === 1 ? "pedido" : "pedidos"}: Muricy e botões de texto`, c.p.usd ? din(c.p.usd) : "", c.p.usd ? "estimado pelo tamanho do texto" : "", c.p.n)}</div></section>`;
+ <div class="nums"><div><b>${seg ? minutos(seg / 60) : "Medindo"}</b><span>${seg ? "de trabalho" : "o tempo entra quando você toca em “Ver ao vivo”"}</span></div><div><b>${rod}</b><span>execuções</span></div></div>
+ <p class="small muted">Tempo entre o começo e o fim de cada execução, pelo relógio do Claude. Não é custo: as tarefas agendadas não informam quantos tokens gastaram.</p>
+ <div class="csts">${L.map((x) =>
+   row(
+     x.a.n,
+     `${vez(x.rodadas)}${x.medidas && x.medidas < x.rodadas ? `, ${x.medidas} com tempo` : ""}`,
+     x.segundos ? minutos(x.segundos / 60) : "",
+     x.segundos ? `média de ${minutos(x.segundos / x.medidas / 60)}` : "sem tempo ainda",
+     x.segundos,
+     x.foraDoNormal ? '<span class="tag warn">a última levou mais que o dobro</span>' : "",
+   ),
+ ).join(
+   "",
+ )}${row("Claude dentro do painel", `${c.p.n} ${c.p.n === 1 ? "pedido" : "pedidos"}: Muricy e botões de texto`, c.p.usd ? din(c.p.usd) : "", c.p.usd ? "estimado pelo tamanho do texto" : "", 0)}</div></section>`;
 }
 function custosCard() {
-  const dias = F.cper === "Hoje" ? 1 : F.cper === "7 dias" ? 7 : 30,
+  const dias = F.cper === "Hoje" ? 1 : F.cper === "30 dias" ? 30 : 7,
     c = custos(dias),
     lim = limiteUsd(),
     mes = dias === 30 ? c.total : custos(30).total,
     mx = Math.max(...c.L.map((x) => x.usd), c.p.usd, 0.0001);
-  if (!custos(30).med) return usoCard(c);
+  if (!custos(30).med) return usoCard(c, dias);
   const row = (n, sub, x, est) =>
     `<div class="cst"><div><b>${n}</b><div class="small muted">${sub}</div></div><div class="cbar" aria-hidden="true"><i style="width:${x.usd ? Math.max(2, (x.usd / mx) * 100) : 0}%"></i></div><div class="cval">${x.usd ? `<b>${din(x.usd)}</b><div class="small muted">${mil(x.tok)} tokens${est ? ", estimado" : ""}</div>` : '<span class="small muted">sem medição ainda</span>'}</div></div>`;
-  return `<section class="card" style="margin-top:14px" id="custos"><div class="head"><h2>Custos</h2><span class="sp"></span><div class="seg" role="group" aria-label="Período">${["Hoje", "7 dias", "30 dias"].map((p) => `<button type="button" data-a="cper" data-id="${p}" aria-pressed="${(F.cper || "30 dias") === p}">${p}</button>`).join("")}</div></div>
+  return `<section class="card" style="margin-top:14px" id="custos"><div class="head"><h2>Custos</h2><span class="sp"></span><div class="seg" role="group" aria-label="Período">${["Hoje", "7 dias", "30 dias"].map((p) => `<button type="button" data-a="cper" data-id="${p}" aria-pressed="${(F.cper || "7 dias") === p}">${p}</button>`).join("")}</div></div>
  <div class="nums"><div><b>${c.total ? din(c.total) : "Medindo"}</b><span>${c.total ? "equivalente na API" : "o valor aparece nas próximas execuções"}</span></div><div><b>${c.runs}</b><span>execuções</span></div><div><b>${c.runs ? Math.round((c.med / c.runs) * 100) : 0}%</b><span>delas com medição</span></div></div>
  <p class="small muted">É quanto custaria pela tabela pública da API. <b>Não é uma fatura:</b> os agentes rodam no seu plano do Claude. ${link(PRECO_URL, "Preços")} conferidos em ${PRECO_EM}.</p>
  ${lim && mes >= lim * 0.8 ? `<div class="note"><b>${mes >= lim ? "Passou do" : "Perto do"} limite:</b> ${din(mes)} de ${din(lim)} em 30 dias.</div>` : ""}

@@ -64,7 +64,7 @@ If the model goes down, the dashboard tries another one. If that fails, it offer
 - **What it costs:** more screen states to maintain and test.
 - **See it in the demo:** tick "Take the AI down" or "Take the calendar down", at the top.
 
-The other seven, such as keeping the interview calendar read only and refusing to make up a cost it cannot measure, are in [Decisions](docs/en/decisions.md).
+The other seven, such as keeping the interview calendar read only and timing the agents instead of making up a cost, are in [Decisions](docs/en/decisions.md).
 
 ## The team
 
@@ -88,10 +88,11 @@ What each one reads, writes and decides alone is in the [agent profiles](docs/en
 
 | Question | Status |
 | --- | --- |
-| Do the rules work? | Yes: 59 tests |
+| Do the rules work? | Yes: 67 tests |
 | Does the interface work in both languages, on desktop and mobile? | Yes: 19 browser tests |
 | Does Muricy understand requests? | **I don't know yet.** The 24 cases are ready but have not run against a model |
-| How much does it cost per month? | **Can't be measured yet.** I tested it on 30 December 2026: scheduled tasks don't report the tokens they use. The dashboard shows runs and time |
+| How much does each agent work per week? | Measured: runs and minutes, by the platform's clock |
+| How much does it cost per month? | **Can't be measured.** I tested it on 30 December 2026: scheduled tasks don't report the tokens they use |
 | Does it save time? | **Not measured yet.** The protocol is written |
 
 The methods are in [Measurement](docs/en/measurement.md), and the risks that still rely on trust are in [Security](docs/en/security.md).

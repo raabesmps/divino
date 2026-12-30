@@ -18,7 +18,7 @@ flowchart LR
 
 | Folder | Role |
 | --- | --- |
-| `src/core` | Pure rules in TypeScript: calendar, proposals, jobs, costs, backup, fallback and Muricy's prompt |
+| `src/core` | Pure rules in TypeScript: calendar, proposals, jobs, time and costs, backup, fallback and Muricy's prompt |
 | `src/app` | The interface. It uses `src/core` instead of repeating rules |
 | `src/demo` | Made-up data, fake database, connectors and AI, and the English translation |
 | `evals` | Muricy's cases, grader and runner |

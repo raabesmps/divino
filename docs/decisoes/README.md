@@ -34,11 +34,11 @@ Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 **Decisão.** Tentar outro modelo só em falha passageira. Depois, oferecer copiar e colar em outra IA, com a mesma validação. Agenda antiga aparece com a data da cópia. Limite de uso e falta de permissão não disparam nova tentativa.
 **Custo.** Mais estados de tela para manter e testar.
 
-## 6. Sem medida, sem número
+## 6. Sem custo em tokens, medir o tempo
 
-**Contexto.** Eu queria mostrar o custo de cada agente. O piloto de 30/12/2026 falhou: a tarefa agendada não tem acesso aos tokens que gastou.
-**Decisão.** Mostrar só o que se sabe: execuções e tempo. O chat do painel tem uma estimativa pelo tamanho do texto, com esse aviso ao lado. A conta por tokens continua no código, para quando houver o número.
-**Custo.** Não dá para comparar agentes por preço nem avisar quando o gasto passa de um limite.
+**Contexto.** Eu queria saber qual agente pesa mais. O piloto de 30/12/2026 falhou: a tarefa agendada não tem acesso aos tokens que gastou.
+**Decisão.** Não estimar o custo. O painel guarda o início e o fim da última execução de cada agente, que a plataforma informa, e soma por semana. Quem roda várias vezes por dia anota a própria duração. Se uma execução leva mais que o dobro da média, aparece um aviso.
+**Custo.** Tempo não é dinheiro: um agente rápido pode ler muito texto. E, como a plataforma só informa a última execução, uma rodada pode ficar sem tempo se o painel não for aberto antes da próxima. Nesse caso ele diz quantas foram medidas.
 
 ## 7. Demonstração sem IA de verdade
 

@@ -34,11 +34,11 @@ Short records: the context, the choice and what it costs.
 **Decision.** Try another model only for temporary failures. Then offer copy and paste into a different AI, with the same validation. An old calendar shows the date of its copy. Usage limits and missing permissions do not trigger a retry.
 **Cost.** More screen states to maintain and test.
 
-## 6. No measurement, no number
+## 6. No token cost, so measure time
 
-**Context.** I wanted to show what each agent costs. The pilot on 30 December 2026 failed: a scheduled task has no access to the tokens it used.
-**Decision.** Show only what is known: runs and time. The dashboard chat has an estimate based on text length, labelled as such. The token maths stays in the code for when the number exists.
-**Cost.** Agents cannot be compared by price, and there is no warning when spending passes a limit.
+**Context.** I wanted to know which agent weighs the most. The pilot on 30 December 2026 failed: a scheduled task has no access to the tokens it used.
+**Decision.** Do not estimate cost. The dashboard stores the start and end of each agent's last run, as reported by the platform, and adds them up per week. An agent that runs several times a day logs its own duration. A run that takes over twice the average gets a warning.
+**Cost.** Time is not money: a quick agent may read a lot of text. And since the platform reports only the last run, one may go untimed if the dashboard is not opened before the next. When that happens, it says how many were timed.
 
 ## 7. A demo with no real AI
 

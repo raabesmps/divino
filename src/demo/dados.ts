@@ -58,15 +58,18 @@ const metrica = (n: number, i: number): Doc => {
     url: url(`posts/${i}`),
   };
 };
-const run = (agente: string, n: number, hora: string, resumo: string): Doc => ({
-  id: `x-${agente}-${n}`,
+const run = (agente: string, n: number, hora: string, resumo: string, duracao_s?: number): Doc => ({
+  id: `x-${agente}-${d(-n)}-${hora.replace(":", "")}`,
   agente,
   quando: d(-n),
   hora,
   status: "ok",
   itens: 3,
   resumo,
+  ...(duracao_s ? { duracao_s } : {}),
 });
+/** Tempo das rodadas de uma semana: hora de início e segundos. */
+const rodadas = (...l: [number, number][]) => Object.fromEntries(l.map(([n, s]) => [`${d(-n)}T10:00:00Z`, s]));
 
 export const dados: Record<string, Doc[]> = {
   topicos: [
@@ -295,9 +298,13 @@ export const dados: Record<string, Doc[]> = {
   ],
   execucoes: [
     run("Agenda", 0, "07:10", "1 compromisso novo e 1 choque encontrado"),
-    run("Vagas e respostas", 0, "07:40", "4 vagas novas e 1 empresa esperando resposta"),
+    run("Vagas e respostas", 0, "07:40", "4 vagas novas e 1 empresa esperando resposta", 190),
     run("Agenda", 1, "07:10", "Nada mudou"),
-    run("Vagas e respostas", 1, "07:40", "2 vagas novas"),
+    ...[1, 2, 3, 4, 5, 6].flatMap((n) => [
+      run("Vagas e respostas", n, "07:40", n % 2 ? "2 vagas novas" : "Nada novo nos e-mails.", n % 2 ? 84 : 58),
+      run("Vagas e respostas", n, "14:10", "Nada novo nos e-mails.", 52),
+    ]),
+    run("Agenda", 3, "07:10", "Nada mudou"),
     run("Comédia", 2, "11:00", "3 shows conferidos"),
     run("Saúde dos projetos", 2, "14:43", "3 repositórios conferidos"),
     run("Pautas do Boletim", 3, "10:00", "7 pautas da semana"),
@@ -319,6 +326,16 @@ export const dados: Record<string, Doc[]> = {
           nota: "A entrevista está na agenda secundária.",
         },
       ],
+    },
+    {
+      id: "tempos",
+      rodadas: {
+        "demo-agenda": rodadas([0, 97], [1, 88], [3, 91]),
+        "demo-comedia": rodadas([2, 52]),
+        "demo-projetos": rodadas([2, 236]),
+        "demo-pautas": rodadas([3, 101]),
+        "demo-domingo": rodadas([3, 127]),
+      },
     },
     { id: "zernio_sync", quando: new Date(Date.now() - 36e5).toISOString() },
     {

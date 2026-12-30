@@ -18,7 +18,7 @@ flowchart LR
 
 | Pasta | Papel |
 | --- | --- |
-| `src/core` | Regras puras em TypeScript: agenda, propostas, vagas, custos, cópia, plano B e o prompt da Muricy |
+| `src/core` | Regras puras em TypeScript: agenda, propostas, vagas, tempo e custos, cópia, plano B e o prompt da Muricy |
 | `src/app` | A tela. Usa `src/core`, não repete as regras |
 | `src/demo` | Dados inventados, versões de mentira do banco, dos conectores e da IA, e a tradução para o inglês |
 | `evals` | Casos da Muricy, corretor e executor |
