@@ -401,21 +401,44 @@ export const evento = (id: string, summary: string, dia: string, de: string, ate
   end: { dateTime: `${dia}T${ate}:00` },
 });
 
-export const agendaOficial: EventoDemo[] = [
-  evento("a1", "[FÍSICO] 🏋️ Academia", d(0), "07:00", "08:00", "6"),
-  evento("a2", "[ESTUDO] 📚 Aula de Node", d(0), "19:00", "20:30", "7"),
-  evento("a3", "[ESTUDO] 📚 Aula de Node", d(1), "15:00", "16:30", "7"),
-  evento("a4", "[SAÚDE] 🩺 Dentista", d(2), "10:00", "11:00", "2"),
-  evento("a5", "[FÍSICO] 🏋️ Academia", d(3), "07:00", "08:00", "6"),
-  evento("a6", "[PROJETO] 🛠️ Fila de Pão", d(3), "14:00", "17:00", "3"),
-  evento("a7", "[PESSOAL] 💖 Almoço em família", d(4), "12:00", "14:00", "11"),
-  evento("a8", "[CARREIRA] 🚀 Revisar currículo", d(5), "09:30", "10:30", "9"),
-  evento("a9", "[FÍSICO] 🏋️ Academia", d(6), "07:00", "08:00", "6"),
+/** Uma semana cheia antes e depois de hoje, para a agenda nunca abrir vazia, seja qual for o dia da visita. */
+const fixos: [number, string, string, string, string][] = [
+  [-6, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [-6, "[ESTUDO] 📚 Aula de Node", "19:00", "20:30", "7"],
+  [-5, "[PROJETO] 🛠️ Fila de Pão", "14:00", "17:00", "3"],
+  [-4, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [-3, "[ESTUDO] 📚 Aula de Node", "15:00", "16:30", "7"],
+  [-2, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [-2, "[CARREIRA] 🚀 Revisar currículo", "09:30", "10:30", "9"],
+  [-1, "[PROJETO] 🛠️ Fila de Pão", "14:00", "17:00", "3"],
+  [0, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [0, "[ESTUDO] 📚 Aula de Node", "19:00", "20:30", "7"],
+  [1, "[ESTUDO] 📚 Aula de Node", "15:00", "16:30", "7"],
+  [2, "[SAÚDE] 🩺 Dentista", "10:00", "11:00", "2"],
+  [3, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [3, "[PROJETO] 🛠️ Fila de Pão", "14:00", "17:00", "3"],
+  [4, "[PESSOAL] 💖 Almoço em família", "12:00", "14:00", "11"],
+  [5, "[CARREIRA] 🚀 Revisar currículo", "09:30", "10:30", "9"],
+  [6, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [7, "[ESTUDO] 📚 Aula de Node", "19:00", "20:30", "7"],
+  [8, "[PROJETO] 🛠️ Fila de Pão", "14:00", "17:00", "3"],
+  [9, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
+  [11, "[ESTUDO] 📚 Aula de Node", "15:00", "16:30", "7"],
+  [12, "[FÍSICO] 🏋️ Academia", "07:00", "08:00", "6"],
 ];
+export const agendaOficial: EventoDemo[] = fixos.map(([n, titulo, de, ate, cor], i) =>
+  evento(`a${i}`, titulo, d(n), de, ate, cor),
+);
+
+/** O painel converte esta agenda para o horário de São Paulo, então ela precisa dizer de onde é. Sem isso, a entrevista anda para quem abre de outro país. */
+const deSaoPaulo = (e: EventoDemo): EventoDemo => {
+  const fuso = (x: object) => ({ dateTime: `${(x as { dateTime: string }).dateTime}-03:00` });
+  return { ...e, start: fuso(e.start), end: fuso(e.end) };
+};
 export const agendaEntrevistas: EventoDemo[] = [
   evento("b1", "Entrevista com a Ponte Fictícia", d(1), "15:30", "16:15"),
   evento("b2", "Papo com a Aurora Fictícia", d(5), "11:00", "11:30"),
-];
+].map(deSaoPaulo);
 
 /** A cópia que a ronda da manhã guarda. É ela que aparece quando a agenda está fora do ar. */
 const guardar = (agenda: string) => (e: EventoDemo) => ({

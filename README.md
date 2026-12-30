@@ -89,7 +89,7 @@ O que cada um lê, grava e decide sozinho está na [ficha dos agentes](docs/agen
 | Pergunta | Estado |
 | --- | --- |
 | As regras funcionam? | Sim: 59 testes |
-| A tela funciona nas duas línguas, no computador e no celular? | Sim: 15 testes no navegador |
+| A tela funciona nas duas línguas, no computador e no celular? | Sim: 19 testes no navegador |
 | A Muricy entende os pedidos? | **Ainda não sei.** Os 24 casos estão prontos, mas não rodaram contra um modelo |
 | Quanto custa por mês? | **Em piloto**, com uma agente |
 | Economiza tempo? | **Ainda não medi.** O protocolo está escrito |

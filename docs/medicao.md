@@ -7,7 +7,7 @@ O que já tem prova e o que ainda não tem. Atualizado em 30/12/2026.
 | Pergunta | Como é medido | Estado |
 | --- | --- | --- |
 | As regras funcionam? | `npm test` | 59 testes passando |
-| A tela abre sem erro, nas duas línguas, no computador e no celular? | `npm run test:tela` | 15 testes passando |
+| A tela abre sem erro, nas duas línguas, no computador e no celular? | `npm run test:tela` | 19 testes passando |
 | A Muricy entende os pedidos? | `npm run avaliar`, 24 casos | **Ainda não rodou contra um modelo** |
 | Quanto custa por mês? | Tokens por execução × preço | **Em piloto, com uma agente** |
 | Economiza tempo? | Protocolo abaixo | **Ainda não medido** |

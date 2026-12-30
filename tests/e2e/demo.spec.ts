@@ -59,12 +59,13 @@ test("a proposta avisa do choque com a agenda só de leitura", async ({ page }) 
   await expect(page.locator(".ivplan")).toContainText("Entrevista com a Ponte Fictícia");
 });
 
-test("sem a IA, a tela oferece o plano B", async ({ page }) => {
-  await page.goto("/#agenda");
+test("derrubar a IA mostra o plano B na hora, e ligar de novo responde", async ({ page }) => {
+  await page.goto("/");
   await page.getByLabel("Derrubar a IA").check();
-  await page.fill("#ivt", "marca academia quinta às 18h");
-  await page.locator("#ivf button").click();
-  await expect(page.locator('[data-a="ivgpt"]')).toBeVisible();
+  await expect(page.locator("#demo-estado")).toContainText("A IA caiu");
+  await expect(page.locator('[data-a="ivgpt"]')).toBeInViewport();
+  await page.getByLabel("Derrubar a IA").uncheck();
+  await expect(page.locator(".ivplan")).toContainText("Academia");
 });
 
 test("os dados voltam ao início quando a página recarrega", async ({ page }) => {
@@ -76,15 +77,15 @@ test("os dados voltam ao início quando a página recarrega", async ({ page }) =
   await expect(gravados(page)).toHaveCount(0);
 });
 
-test("sem a agenda, a tela explica e o resto continua de pé", async ({ page }) => {
+test("derrubar a agenda mostra a cópia na hora, e ligar de novo volta ao normal", async ({ page }) => {
   const erros: string[] = [];
   page.on("pageerror", (e) => erros.push(e.message));
   await page.goto("/#vagas");
   await page.getByLabel("Derrubar a agenda").check();
-  await page.goto("/#agenda");
-  await page.locator("main button", { hasText: "›" }).click();
-  await page.locator("main button", { hasText: "Esta semana" }).click();
-  await expect(page.locator("main")).toContainText("esta é a cópia de");
+  await expect(page.locator('main .note[role="alert"]')).toContainText("esta é a cópia de");
+  await expect(page.locator("main")).toContainText("Dentista");
+  await page.getByLabel("Derrubar a agenda").uncheck();
+  await expect(page.locator('main .note[role="alert"]')).toHaveCount(0);
   await expect(page.locator("main")).toContainText("Dentista");
   await page.goto("/#vagas");
   await expect(page.locator("main")).toContainText("Ponte Fictícia");
@@ -148,3 +149,25 @@ test.describe("em inglês", () => {
     await expect(page.locator("main h1")).toContainText("Jobs");
   });
 });
+
+// de 02/01 (sábado) até o fim do ano, em fusos diferentes
+for (const [quando, timezoneId, dia] of [
+  ["2027-01-02T10:00:00-03:00", "America/Sao_Paulo", "02/01"],
+  ["2027-02-28T10:00:00-03:00", "Europe/Lisbon", "28/02"],
+  ["2027-06-16T14:00:00-03:00", "America/Los_Angeles", "16/06"],
+  ["2027-12-31T12:00:00-03:00", "Asia/Tokyo", "01/01"],
+] as const)
+  test.describe(`aberta em ${quando.slice(0, 10)}, ${timezoneId}`, () => {
+    test.use({ timezoneId });
+    test("as datas acompanham o dia da visita", async ({ page }) => {
+      await page.clock.setFixedTime(new Date(quando));
+      await page.goto("/#agenda");
+      const dias = page.locator("main .wk > *");
+      await expect(page.locator(`main [aria-label$="${dia}"]`)).toHaveCount(1);
+      await expect(page.locator("main .ev").nth(5)).toBeVisible(); // a semana nunca abre vazia
+      expect(await dias.count()).toBe(8);
+      await page.fill("#ivt", "marca treino amanhã às 15h");
+      await page.locator("#ivf button").click();
+      await expect(page.locator(".ivplan")).toContainText("Entrevista com a Ponte Fictícia (15:30 às 16:15)");
+    });
+  });

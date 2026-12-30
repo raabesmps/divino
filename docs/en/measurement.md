@@ -7,7 +7,7 @@ What is proven and what is not. Updated on 30 December 2026.
 | Question | How it is measured | Status |
 | --- | --- | --- |
 | Do the rules work? | `npm test` | 59 tests passing |
-| Does the interface open without errors, in both languages, on desktop and mobile? | `npm run test:tela` | 15 tests passing |
+| Does the interface open without errors, in both languages, on desktop and mobile? | `npm run test:tela` | 19 tests passing |
 | Does Muricy understand requests? | `npm run avaliar`, 24 cases | **Not yet run against a model** |
 | How much does it cost per month? | Tokens per run × price | **Pilot, with one agent** |
 | Does it save time? | Protocol below | **Not measured yet** |

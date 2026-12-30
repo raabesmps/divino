@@ -36,6 +36,20 @@
   width: 16px;
   height: 16px;
 }
+#demo #demo-estado {
+  flex-basis: 100%;
+  max-width: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #ffe2c7;
+  color: #2b1a4f;
+}
+#demo #demo-estado[hidden] {
+  display: none;
+}
+#demo label:has(:checked) {
+  color: #ffc79a;
+}
 #demo a {
   color: #ffc79a;
 }
