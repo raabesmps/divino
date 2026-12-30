@@ -4905,7 +4905,9 @@ const EXTRA = plugar({
   icon: (k) => icon(k),
   agenda: () => PX,
   lerAgenda: () => pxLoad(),
-  semBanco: () => !db,
+  ai: () => ai,
+  entrevista,
+  proMuricy,
 });
 if (EXTRA) {
   COLS.push(EXTRA.colecao);
