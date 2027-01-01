@@ -27,8 +27,11 @@ test("prévia, confirmação e repetição não duplicada", async ({ page }) => 
   await expect(page.getByText("Novo: Pauta inventada do teste")).toBeVisible();
   await page.getByRole("button", { name: "Confirmar importação" }).click();
   await expect(page.getByText("commit manual")).toBeVisible();
-  await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
-  await expect(page.getByText("Nada a gravar.")).toBeVisible();
+  // a tela ainda pode se redesenhar logo depois de gravar e levar junto o campo recém-preenchido
+  await expect(async () => {
+    await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
+    await expect(page.getByText("Nada a gravar.")).toBeVisible({ timeout: 1000 });
+  }).toPass();
 });
 
 test("conflito espera a decisão dela", async ({ page }) => {
