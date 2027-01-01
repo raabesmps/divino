@@ -8,3 +8,4 @@ export * from "./propostas";
 export * from "./texto";
 export * from "./vagas";
 export * from "./tempo";
+export * from "./zernio";
