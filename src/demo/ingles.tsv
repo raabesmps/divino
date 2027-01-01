@@ -1188,3 +1188,14 @@ sem tempo ainda	no time yet
 a última levou mais que o dobro	the last one took over twice as long
 Nada novo nos e-mails.	Nothing new in the inbox.
 Ver mais (#)	See more (#)
+mini-aula	mini-lesson
+Conexão válida até #. Só agenda ou muda post quando você confirma.	Connection valid until #. Only schedules or changes a post when you confirm.
+Validade da conexão não conferida. Só agenda ou muda post quando você confirma.	Connection expiry not checked. Only schedules or changes a post when you confirm.
+A conexão do LinkedIn no Zernio expirou. Reconecte no painel do Zernio: até lá os números podem parar e o agendamento pode falhar.	The LinkedIn connection in Zernio has expired. Reconnect it in Zernio: until then numbers may stop and scheduling may fail.
+A conexão do LinkedIn no Zernio expira em #. Reconecte no painel do Zernio antes disso.	The LinkedIn connection in Zernio expires on #. Reconnect it in Zernio before then.
+conexão expirada	connection expired
+expira em #	expires on #
+Não atualizei os seguidores. O último dado é de #.	Followers were not updated. The latest figure is from #.
+Não consegui ler os seguidores no Zernio.	I couldn't read followers from Zernio.
+Atenção: a conexão do LinkedIn vence antes desse horário. Reconecte o Zernio, senão o post pode não sair.	Heads up: the LinkedIn connection expires before that time. Reconnect Zernio or the post may not go out.
+O Zernio mudou as ferramentas da API. O painel precisa ser migrado para a versão nova.	Zernio changed its API tools. The dashboard needs to be migrated to the new version.

@@ -26,6 +26,19 @@ import {
   validarItens,
   ehData,
   ehHora,
+  digitos,
+  aplicarMedidas,
+  casarPost,
+  coletarPaginas,
+  comPrazo,
+  ehTrocaDeVersao,
+  estadoConexao,
+  foiMedido,
+  identidade,
+  lerSaude,
+  POR_CALL_TOOL,
+  POR_PAGINA,
+  seguidoresParaGravar,
 } from "../core";
 import { plugar } from "divino:extra";
 const $ = (s, r = document) => r.querySelector(s);
@@ -85,7 +98,8 @@ try {
 /* ---------- esquema dos itens (gera formulários) ---------- */
 const CAT = ["novidade", "artigo", "projeto"],
   ESP = "espontânea",
-  CATS = [...CAT, ESP],
+  MINI = "mini-aula",
+  CATS = [...CAT, MINI, ESP],
   SUB = ["humor", "cotidiano", "opinião", "reflexão", "dica técnica"];
 const isEsp = (x) => x?.categoria === ESP,
   isOpt = (x) => isEsp(x) && !!x.opcao && x.status === "rascunho" && x.escolhida !== "sim";
@@ -3551,6 +3565,8 @@ function saudeCard() {
     b = bkDoc(),
     e7 = D.execucoes.filter((x) => x.agente === "Painel" && x.status === "erro" && x.quando >= addDays(today(), -6)),
     ruins = AGT.filter((a) => agState(a).bad);
+  const cx = zConexao(),
+    avisoZ = zAviso() || zAvisoSeguidores();
   const L = [
     [
       "Seus dados",
@@ -3566,9 +3582,26 @@ function saudeCard() {
     ],
     [
       "LinkedIn (Zernio)",
-      z?.quando ? (Date.now() - Date.parse(z.quando) < 2 * 864e5 ? "good" : "warn") : "",
-      z?.quando ? "atualizado " + hm(z.quando) : "sem registro",
-      "Só agenda ou muda post quando você confirma.",
+      cx.estado === "expirada"
+        ? "bad"
+        : cx.estado === "expirando" || avisoZ
+          ? "warn"
+          : z?.quando
+            ? Date.now() - Date.parse(z.quando) < 2 * 864e5
+              ? "good"
+              : "warn"
+            : "",
+      cx.estado === "expirada"
+        ? "conexão expirada"
+        : cx.estado === "expirando"
+          ? `expira em ${cx.fim}`
+          : z?.quando
+            ? "atualizado " + hm(z.quando)
+            : "sem registro",
+      avisoZ ||
+        (cx.estado === "saudavel"
+          ? `Conexão válida até ${cx.fim}. Só agenda ou muda post quando você confirma.`
+          : "Validade da conexão não conferida. Só agenda ou muda post quando você confirma."),
     ],
     [
       "Agentes",
@@ -5047,7 +5080,8 @@ function render() {
 }
 /* ---------- Zernio: métricas e agendamento ---------- */
 const ZCONTA = CONFIG.zernioConta;
-const ZOK = ["posts_create_post", "posts_update_post", "posts_delete_post", "posts_get_post", "analytics_sync_external_posts"];
+const ZOK = POR_CALL_TOOL;
+const ZLEITURA = ["posts_get_post", "accounts_get_account_health"];
 const ZS = { busy: false, err: "", msg: "", auto: false };
 const zRaw = (p) => {
   while (p && typeof p === "object" && !Array.isArray(p) && Object.keys(p).length === 1 && "result" in p) p = p.result;
@@ -5072,24 +5106,28 @@ async function zCall(tool, args) {
 }
 async function zRun(name, args) {
   if (!ZOK.includes(name)) throw { code: "bad_request" };
-  return zJson(await zCall("call_tool", { name, arguments: args }));
+  const chamada = zCall("call_tool", { name, arguments: args });
+  // prazo só em leitura: uma escrita sem resposta pode ter acontecido
+  return zJson(await (ZLEITURA.includes(name) ? comPrazo(chamada) : chamada));
 }
 const zUnsure = (e) => ["server_unavailable", "upstream_error", "cancelled", "formato"].includes(e?.code) || !e?.code;
 const zErr = (e) =>
-  ({
-    needs_reauth: "Reconecte o Zernio nas configurações do Claude, em Conectores.",
-    server_not_connected: "Conecte o Zernio nas configurações do Claude, em Conectores.",
-    selection_required: "Há mais de um conector Zernio. Escolha qual usar quando o Claude perguntar.",
-    approval_required: "Falta autorizar o painel a usar o Zernio. Clique de novo e aceite.",
-    consent_required: "Falta autorizar o painel a usar o Zernio. Clique de novo e aceite.",
-    not_in_manifest: "O Zernio não está liberado pra este painel.",
-    blocked_by_policy: "Sua conta bloqueia essa ação do Zernio.",
-    capability_disabled: "O Zernio não está disponível nesta visualização. Abra o painel logada no Claude.",
-    not_granted: "O Zernio não está disponível nesta visualização.",
-    server_unavailable: "O Zernio não respondeu.",
-    upstream_error: "Resposta incerta do Zernio.",
-    cancelled: "Ação cancelada.",
-  })[e?.code] || "O Zernio respondeu: " + String(e?.message || e?.code || "erro").slice(0, 180);
+  ehTrocaDeVersao(String(e?.message || ""))
+    ? "O Zernio mudou as ferramentas da API. O painel precisa ser migrado para a versão nova."
+    : {
+        needs_reauth: "Reconecte o Zernio nas configurações do Claude, em Conectores.",
+        server_not_connected: "Conecte o Zernio nas configurações do Claude, em Conectores.",
+        selection_required: "Há mais de um conector Zernio. Escolha qual usar quando o Claude perguntar.",
+        approval_required: "Falta autorizar o painel a usar o Zernio. Clique de novo e aceite.",
+        consent_required: "Falta autorizar o painel a usar o Zernio. Clique de novo e aceite.",
+        not_in_manifest: "O Zernio não está liberado pra este painel.",
+        blocked_by_policy: "Sua conta bloqueia essa ação do Zernio.",
+        capability_disabled: "O Zernio não está disponível nesta visualização. Abra o painel logada no Claude.",
+        not_granted: "O Zernio não está disponível nesta visualização.",
+        server_unavailable: "O Zernio não respondeu.",
+        upstream_error: "Resposta incerta do Zernio.",
+        cancelled: "Ação cancelada.",
+      }[e?.code] || "O Zernio respondeu: " + String(e?.message || e?.code || "erro").slice(0, 180);
 const spFmt = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Sao_Paulo",
   year: "numeric",
@@ -5102,78 +5140,54 @@ const sp = (v) => {
   const d = new Date(v);
   return isNaN(d) ? ["", ""] : spFmt.format(d).split(" ");
 };
-const zIds = (...t) => t.flatMap((x) => String(x || "").match(/\d{15,}/g) || []);
+const zIds = digitos;
 const zPlat = (p) => (p?.platforms || []).find((x) => x.platform === "linkedin") || {};
 const zComment = (p) => zPlat(p).platformSpecificData?.firstComment || "";
-const ZMAP = [
-  ["impressoes", "impressions"],
-  ["alcance", "reach"],
-  ["seguidores_novos", "follows"],
-  ["reacoes", "likes"],
-  ["comentarios", "comments"],
-  ["reposts", "shares"],
-  ["salvamentos", "saves"],
-  ["cliques", "clicks"],
-  ["visitas_perfil", "profileViews"],
-];
 const zFmtOf = (t) => ({ text: "texto", image: "imagem", video: "vídeo", document: "documento", carousel: "carrossel" })[t];
 const nap = () => new Promise((s) => setTimeout(s, 120));
 
 async function zPosts() {
-  const all = [];
-  for (let page = 1; page <= 10; page++) {
-    const r = zJson(
-      await zCall("analytics_get_analytics", {
-        platform: "linkedin",
-        view: "full",
-        limit: 40,
-        page,
-        from_date: addDays(today(), -365),
-      }),
-    );
-    if (!Array.isArray(r.posts)) throw { code: "formato", message: "a lista de posts veio em formato inesperado" };
-    all.push(...r.posts);
-    if (page >= num(r.pagination?.pages)) return { posts: all, accounts: r.accounts || [] };
-    if (page === 1) all.accounts = r.accounts;
-  }
-  return { posts: all, accounts: [] };
+  return coletarPaginas(async (page) =>
+    zJson(
+      await comPrazo(
+        zCall("analytics_get_analytics", {
+          platform: "linkedin",
+          view: "full",
+          limit: POR_PAGINA,
+          page,
+          from_date: addDays(today(), -365),
+        }),
+      ),
+    ),
+  );
 }
-function zMatch(p, ids, day, used) {
-  const free = D.metricas.filter((m) => !used.has(m.id));
-  const r =
-    D.rascunhos.find((r) => r.zernio_id === p._id || (p.latePostId && r.zernio_id === p.latePostId)) ||
-    D.rascunhos.find((r) => zIds(r.url_publicado).some((i) => ids.includes(i)));
-  let m =
-    free.find((m) => m.zernio_id === p._id) ||
-    free.find((m) => zIds(m.url).some((i) => ids.includes(i))) ||
-    (r && free.find((m) => m.rascunho_id === r.id && !m.zernio_id && !zIds(m.url).length));
-  if (!m) {
-    const same = free.filter((m) => m.data === day && !m.zernio_id && !zIds(m.url).length);
-    if (same.length === 1) m = same[0];
-  }
-  return { m, r };
-}
+const zDia = (p) => sp(p.publishedAt || p.scheduledFor);
 async function zApply(posts) {
   let novos = 0,
     mudou = 0,
-    falhou = 0;
+    falhou = 0,
+    semNumeros = 0;
   const used = new Set();
-  for (const p of posts) {
-    const pl = zPlat(p);
-    if (p.status !== "published" || (pl.accountId && String(pl.accountId?._id || pl.accountId) !== ZCONTA)) continue;
-    const a = p.analytics || pl.analytics || {},
-      url = p.platformPostUrl || pl.platformPostUrl || "",
-      ids = zIds(url, pl.platformPostId),
-      [day, hour] = sp(p.publishedAt || p.scheduledFor),
-      { m, r } = zMatch(p, ids, day, used);
+  const meus = posts.filter((p) => {
+    const conta = zPlat(p).accountId;
+    return p.status === "published" && (!conta || String(conta?._id || conta) === ZCONTA);
+  });
+  const porDia = {};
+  for (const p of meus) porDia[zDia(p)[0]] = (porDia[zDia(p)[0]] || 0) + 1;
+  for (const p of meus) {
+    const pl = zPlat(p),
+      a = p.analytics || pl.analytics || {},
+      id = identidade(p, pl),
+      [day, hour] = zDia(p),
+      { m, r } = casarPost(id, day, D.metricas, D.rascunhos, used, porDia[day]);
     if (m) used.add(m.id);
-    if (r && (r.zernio_id === p._id || r.zernio_id === p.latePostId) && r.status === "agendado") {
+    if (r && (r.zernio_id === id.externo || r.zernio_id === id.zernio) && r.status === "agendado") {
       if (
         !(await save("rascunhos", r.id, {
           ...r,
           status: "publicado",
           publicado_em: day,
-          url_publicado: r.url_publicado || url,
+          url_publicado: r.url_publicado || id.url,
           linkedin_agendado: "",
           zernio_status: "published",
         }))
@@ -5181,29 +5195,23 @@ async function zApply(posts) {
         falhou++;
       await nap();
     }
-    if (!(num(a.impressions) > 0)) continue;
-    const o = { ...(m || {}) };
-    let diff = false;
-    const antes = {};
-    for (const [f, k] of ZMAP) {
-      if (a[k] == null || a[k] === "") continue;
-      const v = num(a[k]);
-      if (v === 0 && num(o[f]) > 0) continue;
-      if (o[f] === "" || o[f] == null || num(o[f]) !== v) {
-        antes[f] = o[f] ?? "";
-        o[f] = v;
-        diff = true;
-      }
+    if (!foiMedido(a, pl.syncStatus)) {
+      semNumeros++;
+      continue;
     }
-    if (m && !m.zernio_id) {
-      if (diff && !m.manual) o.manual = { ...antes, medido_em: m.medido_em || "" };
+    const chave = m ? m.id : "z" + (digitos(id.url)[0] || id.numeros[0] || id.externo);
+    const atual = m || get("metricas", chave);
+    const { linha: o, antes, mudou: alterou } = aplicarMedidas(atual || {}, a);
+    let diff = alterou;
+    if (atual && !atual.zernio_id) {
+      if (diff && !atual.manual) o.manual = { ...antes, medido_em: atual.medido_em || "" };
       diff = true;
     }
-    if (m && !diff) continue;
+    if (atual && !diff) continue;
     const text = String(r?.titulo || p.content || "")
       .split("\n")[0]
       .trim();
-    if (!m)
+    if (!atual)
       Object.assign(o, {
         titulo: text.slice(0, 70) || "Post de " + br(day).slice(0, 5),
         categoria: r?.categoria || "outro",
@@ -5215,43 +5223,91 @@ async function zApply(posts) {
         nota: "",
         criado: today(),
       });
-    Object.assign(o, { zernio_id: p._id, fonte: "zernio", url: o.url || url, medido_em: sp(a.lastUpdated || Date.now())[0] });
+    Object.assign(o, {
+      zernio_id: id.externo,
+      ...(id.zernio ? { zernio_post_id: id.zernio } : {}),
+      ...(id.urn ? { urn: id.urn } : {}),
+      fonte: "zernio",
+      url: o.url || id.url,
+      medido_em: sp(a.lastUpdated || Date.now())[0],
+    });
     if (r && !o.rascunho_id) o.rascunho_id = r.id;
-    const id = m ? m.id : "z" + (zIds(url)[0] || p._id);
-    used.add(id);
-    if (await save("metricas", id, o)) {
-      m ? mudou++ : novos++;
+    used.add(chave);
+    if (await save("metricas", chave, o)) {
+      atual ? mudou++ : novos++;
     } else falhou++;
     await nap();
   }
-  return { novos, mudou, falhou };
+  return { novos, mudou, falhou, semNumeros };
 }
 async function zFollowers(accounts) {
-  const put = async (data, total) => {
-    const old = get("seguidores", data);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !(total > 0) || (old && num(old.total) === total)) return;
-    await save("seguidores", data, {
-      ...(old || {}),
-      data,
-      total,
-      fonte: "zernio",
-      ...(old && !old.fonte && old.manual == null ? { manual: old.total } : {}),
-    });
-    await nap();
-  };
   let now = accounts.find((x) => x._id === ZCONTA),
-    hist = [];
+    hist = [],
+    erro = "",
+    falhou = 0;
   try {
-    const r = zJson(await zCall("accounts_get_follower_stats", { account_ids: ZCONTA }));
+    const r = zJson(await comPrazo(zCall("accounts_get_follower_stats", { account_ids: ZCONTA })));
     hist = r.stats?.[ZCONTA] || [];
     now = now || r.accounts?.find((x) => x._id === ZCONTA);
-  } catch {}
-  for (const h of hist) await put(String(h.date || "").slice(0, 10), num(h.followers));
-  const total = num(now?.followersCount ?? now?.currentFollowers),
-    when = now?.followersLastUpdated || now?.lastUpdated;
-  if (total) await put(when ? sp(when)[0] : today(), total);
+  } catch (e) {
+    erro = zErr(e);
+  }
+  const { gravar, lidos } = seguidoresParaGravar(
+    hist,
+    now,
+    (d) => get("seguidores", d),
+    (t) => sp(t)[0],
+    today(),
+  );
+  for (const x of gravar) {
+    if (!(await save("seguidores", x.data, x))) falhou++;
+    await nap();
+  }
+  if (!erro && !lidos) erro = "o Zernio não trouxe o total de seguidores";
+  if (!erro && falhou) erro = "não consegui salvar o total de seguidores";
+  return erro;
+}
+/** Validade da conexão do LinkedIn. Se a consulta falhar, fica o que já se sabia. */
+async function zHealth() {
+  try {
+    return lerSaude(await zRun("accounts_get_account_health", { account_id: ZCONTA }), new Date());
+  } catch {
+    return null;
+  }
+}
+const zConexao = () => {
+  const s = get("config", "zernio_saude")?.conexao;
+  return { ...estadoConexao(s, new Date()), fim: s?.expira ? br(sp(s.expira)[0]).slice(0, 5) : "" };
+};
+function zAviso() {
+  const c = zConexao();
+  if (c.estado === "expirada")
+    return "A conexão do LinkedIn no Zernio expirou. Reconecte no painel do Zernio: até lá os números podem parar e o agendamento pode falhar.";
+  if (c.estado === "expirando")
+    return `A conexão do LinkedIn no Zernio expira em ${c.fim}. Reconecte no painel do Zernio antes disso.`;
+  return "";
+}
+function zAvisoSeguidores() {
+  const erro = get("config", "zernio_saude")?.seguidores,
+    ultimo = D.seguidores
+      .map((x) => x.data)
+      .sort()
+      .at(-1);
+  if (!erro) return "";
+  return ultimo
+    ? `Não atualizei os seguidores. O último dado é de ${br(ultimo).slice(0, 5)}.`
+    : "Não consegui ler os seguidores no Zernio.";
+}
+/** Uma linha por falha por dia no registro de execuções, sem endereços. */
+function zLog(msg) {
+  const resumo = String(msg)
+    .replace(/https?:\S+/g, "")
+    .slice(0, 300);
+  if (!D.execucoes.some((x) => x.agente === "Zernio" && x.quando === today() && x.resumo === resumo))
+    logRun("zernio", "Zernio", "erro", resumo);
 }
 async function zChecks(listed) {
+  let falhas = 0;
   for (const r of D.rascunhos.filter((r) => r.zernio_id && r.status === "agendado" && passed(r) && !listed.has(r.zernio_id))) {
     try {
       const p = (await zRun("posts_get_post", { post_id: r.zernio_id })).post;
@@ -5267,8 +5323,11 @@ async function zChecks(listed) {
         });
       } else if (p.status !== r.zernio_status) await save("rascunhos", r.id, { ...r, zernio_status: p.status });
       await nap();
-    } catch {}
+    } catch {
+      falhas++;
+    }
   }
+  return falhas;
 }
 async function zSync(manual) {
   if (ZS.busy) return;
@@ -5279,18 +5338,35 @@ async function zSync(manual) {
   ZS.busy = true;
   ZS.err = "";
   render();
+  const antes = get("config", "zernio_saude") || {};
+  const saude = { ...antes };
+  let leuSeguidores = false;
+  const conexao = await zHealth();
+  if (conexao) saude.conexao = conexao;
   try {
-    const { posts, accounts } = await zPosts();
+    const { posts, contas, cortado } = await zPosts();
     const r = await zApply(posts);
-    await zFollowers(posts.accounts || accounts);
-    await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)));
-    ZS.msg = `${r.novos} post(s) novo(s), ${r.mudou} atualizado(s)${r.falhou ? `, ${r.falhou} não salvo(s)` : ""}`;
+    saude.seguidores = await zFollowers(contas);
+    leuSeguidores = true;
+    const semConferir = await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)));
+    const ressalvas = [
+      r.falhou && `${r.falhou} não salvo(s)`,
+      r.semNumeros && `${r.semNumeros} ainda sem números`,
+      semConferir && `${semConferir} agendamento(s) sem conferir`,
+      cortado && "lista de posts cortada no limite",
+    ].filter(Boolean);
+    ZS.msg = [`${r.novos} post(s) novo(s), ${r.mudou} atualizado(s)`, ...ressalvas].join(", ");
     if (!r.falhou) await save("config", "zernio_sync", { quando: new Date().toISOString(), posts: posts.length });
-    if (manual) toast("Zernio: " + ZS.msg);
+    if (saude.seguidores) zLog("Seguidores: " + saude.seguidores);
+    if (r.falhou || cortado) zLog("Coleta incompleta: " + ressalvas.join(", "));
   } catch (e) {
     ZS.err = zErr(e);
-    if (manual) toast(ZS.err);
+    zLog("Coleta falhou: " + ZS.err);
+    // os seguidores não dependem da lista de posts
+    if (!leuSeguidores) saude.seguidores = await zFollowers([]);
   }
+  if (conexao || saude.seguidores !== antes.seguidores) await save("config", "zernio_saude", saude);
+  if (manual) toast(ZS.err || ["Zernio: " + ZS.msg, zAviso() || zAvisoSeguidores()].filter(Boolean).join(". "));
   ZS.busy = false;
   render();
 }
@@ -5312,7 +5388,8 @@ function zLine() {
       : last
         ? `Atualizado do Zernio em ${br(d).slice(0, 5)} às ${h}.`
         : "Ainda não puxei os números do Zernio.";
-  return `<div class="${ZS.err ? "note" : "small muted"} zline" role="status">${esc(t)} Envios por post não vêm do Zernio: continuam manuais.</div>`;
+  const avisos = [zAviso(), zAvisoSeguidores()].filter(Boolean);
+  return `<div class="${ZS.err ? "note" : "small muted"} zline" role="status">${esc(t)} Envios por post não vêm do Zernio: continuam manuais.</div>${avisos.map((a) => `<div class="note" role="alert">${esc(a)}</div>`).join("")}`;
 }
 function zImport() {
   open(
@@ -5650,6 +5727,9 @@ async function zAction(a, btn, c) {
           com ? "1º comentário: “" + com.slice(0, 120) + "”" : "Sem 1º comentário",
           media.length ? "Mídia: " + o.zernio_midia.map((f) => f.nome).join(", ") : "Sem imagem ou vídeo",
         );
+      const fimConexao = get("config", "zernio_saude")?.conexao?.expira;
+      if (zConexao().estado === "expirada" || (fimConexao && t >= Date.parse(fimConexao)))
+        lines.push("Atenção: a conexão do LinkedIn vence antes desse horário. Reconecte o Zernio, senão o post pode não sair.");
       if (!(await zConfirm(lines, cur ? "Confirmar atualização" : "Confirmar agendamento"))) return;
       busy(cur ? "Atualizando…" : "Agendando…");
       let id = o.zernio_id;
@@ -5790,7 +5870,7 @@ document.addEventListener("click", async (e) => {
     patch(c, id, { meu_status: "interessada" });
     toast("Marcado");
   } else if (a === "draft" && x) {
-    const cat = c === "projetos" ? "projeto" : "novidade",
+    const cat = c === "projetos" ? "projeto" : x.categoria === MINI ? MINI : "novidade",
       t = x.titulo || x.repo || String(x.texto).slice(0, 70),
       from = ["topicos", "ideias", "projetos"].includes(c),
       k = c + "/" + id,
