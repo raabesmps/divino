@@ -56,9 +56,12 @@ import {
   gravarComTrava,
   temTrava,
   somarDias,
+  assinaturaDaAprovacao,
+  noBanco,
 } from "../core";
 import { plugar } from "divino:extra";
 import { tela5k } from "./projeto5k";
+import { editorial } from "./editorial";
 import { resumoDaTela, telaHistorico } from "./historico";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) =>
@@ -97,6 +100,7 @@ const COLS = [
   "compromissos",
   "vagas",
   "shows",
+  "experimentos",
 ];
 const D = Object.fromEntries(COLS.map((c) => [c, []]));
 let db = null,
@@ -112,7 +116,8 @@ let db = null,
   slow = false,
   pview = "data";
 try {
-  if (localStorage.getItem("pauta") === "quadro") pview = "quadro";
+  const v = localStorage.getItem("pauta");
+  if (["quadro", "ano", "producao", "exp"].includes(v)) pview = v;
 } catch {}
 
 /* ---------- esquema dos itens (gera formulários) ---------- */
@@ -837,7 +842,7 @@ function draft(id, preset = {}, start = "linkedin") {
   const key = id || newId();
   let cur = start,
     calOn = true;
-  const sig = () => o.linkedin + "\u0000" + (o.primeiro_comentario || "");
+  const sig = () => assinaturaDaAprovacao(o);
   let approved = sig();
   const stored = () => save("rascunhos", key, { ...o, criado: o.criado || today(), editado: new Date().toISOString() });
   dlg.classList.add("wide");
@@ -944,9 +949,10 @@ function draft(id, preset = {}, start = "linkedin") {
   ${zWarns(o).join("")}
   ${warns.map((w) => `<div class="note">${esc(w)}</div>`).join("")}
   <div class="form">${field(["titulo", "Título"], o.titulo)}${field(["categoria", "Categoria", CATS], o.categoria)}${field(["dia_sugerido", "Dia planejado", "date"], o.dia_sugerido)}${field(["episodio", "Episódio nº", "number"], o.episodio)}${field(["subtipo", "Subtipo", ["", ...SUB]], o.subtipo)}${st === "publicado" ? field(["url_publicado", "Link publicado (https)"], o.url_publicado) : ""}</div>
-  <div class="small muted" id="regra"></div><h3>Textos deste post</h3><div class="tabs" id="tb"></div><div id="gptbox" class="gptbox" hidden><p><b>Instrução copiada.</b> Cole no ChatGPT, copie a resposta inteira e cole aqui embaixo.</p><textarea id="gptin" rows="5" aria-label="Resposta do ChatGPT" placeholder="Cole aqui a resposta do ChatGPT"></textarea><div class="acts"><button type="button" class="gold" data-d="gptusar">Usar no rascunho</button><a class="btnlink" href="https://chatgpt.com/" target="_blank" rel="noopener">Abrir o ChatGPT</a></div></div><div class="split"><div id="ed"></div><aside class="preview"><div class="who"><img src="${AVATAR}" alt=""><div>{{donoCompleto}}<div class="small muted">prévia do texto</div></div></div><div id="pv"></div></aside></div>${sched}
+  <div class="small muted" id="regra"></div>${ed.noPost(o)}<h3>Textos deste post</h3><div class="tabs" id="tb"></div><div id="gptbox" class="gptbox" hidden><p><b>Instrução copiada.</b> Cole no ChatGPT, copie a resposta inteira e cole aqui embaixo.</p><textarea id="gptin" rows="5" aria-label="Resposta do ChatGPT" placeholder="Cole aqui a resposta do ChatGPT"></textarea><div class="acts"><button type="button" class="gold" data-d="gptusar">Usar no rascunho</button><a class="btnlink" href="https://chatgpt.com/" target="_blank" rel="noopener">Abrir o ChatGPT</a></div></div><div class="split"><div id="ed"></div><aside class="preview"><div class="who"><img src="${AVATAR}" alt=""><div>{{donoCompleto}}<div class="small muted">prévia do texto</div></div></div><div id="pv"></div></aside></div>${sched}
   <div class="acts dock">${main}<button class="primary" data-d="salvar">Salvar</button><button data-d="copiar">Copiar</button><button data-d="negrito" title="Selecione um trecho">𝗡𝗲𝗴𝗿𝗶𝘁𝗼</button><button data-d="gpt">Levar pro GPT</button>${ai ? '<button data-d="ia" id="ia">Reescrever com Claude</button>' : ""}${st !== "descartado" ? '<button class="danger" data-d="descartar">Descartar</button>' : '<button class="danger" data-d="excluir">Excluir</button>'}</div>`);
     paint();
+    ed.ligarPost(o, (p, msg) => go(p, msg));
     v("categoria").onchange = () => {
       keep();
       paint();
@@ -1129,6 +1135,8 @@ function draft(id, preset = {}, start = "linkedin") {
         sib.forEach((q) => patch("rascunhos", q.id, { status: "descartado", descartada_por: key }));
         if (sib.length) extra = " As outras opções do dia foram descartadas.";
       }
+      const pend = ed.faltam(o);
+      if (pend.length) extra += " Materiais pendentes: " + pend.map((f) => f.nome.toLowerCase()).join(", ") + ".";
       return go({ status: "aprovado" }, "Aprovado! Agora escolha o horário." + extra);
     }
     if (a === "voltar") return go({ status: "rascunho" }, "Voltou pra rascunho");
@@ -1338,12 +1346,13 @@ const SUBT = {
 const head = (t, extra = "") =>
   `<div class="head${SUBT[t] ? " comsub" : ""}"><h1>${t}</h1><span class="sp"></span>${extra}</div>${SUBT[t] ? `<p class="muted small sub">${SUBT[t]}</p>` : ""}`;
 const triage = (c, x) =>
-  `<div class="acts">${act("draft", c, x.id, "Virar rascunho")}${act(x.status === "salvo" ? "unsave" : "save", c, x.id, x.status === "salvo" ? "Remover dos salvos" : "Salvar")}${act("drop", c, x.id, "Descartar")}${act("edit", c, x.id, "Editar")}</div>`;
+  `<div class="acts">${act("draft", c, x.id, "Virar rascunho")}${act(x.status === "salvo" ? "unsave" : "save", c, x.id, x.status === "salvo" ? "Remover dos salvos" : "Salvar")}${act("drop", c, x.id, "Descartar")}${act("edit", c, x.id, "Editar")}${c === "projetos" ? "" : act("edideia", c, x.id, noBanco(x) ? "Planejamento" : "Levar pro banco")}</div>`;
 const STALE = 14;
 const NEWS = 7;
 const oldNews = (x) =>
   x.tipo !== "repertorio" && /^\d{4}-\d{2}-\d{2}$/.test(x.publicado || "") && x.publicado <= addDays(today(), -NEWS);
 const stale = (x) =>
+  !noBanco(x) &&
   (x.status || "novo") === "novo" &&
   ((!!(x.semana || x.criado) && (x.semana || x.criado) < addDays(today(), -STALE)) || oldNews(x));
 const nu = (u) =>
@@ -1748,7 +1757,7 @@ function delivRow(x) {
 function pchip(x) {
   const g = gaps(x.text, x.c === "linkedin" ? x.r.primeiro_comentario : "").length,
     warn = !x.text.trim() || g;
-  return `<button type="button" class="cchip ${x.st === "publicado" ? "pub" : x.st === "agendado" ? "ag" : x.st === "aprovado" ? "ap" : ""}${isEsp(x.r) ? " esp" : ""}" data-a="texto" data-id="${esc(x.r.id)}" data-canal="${x.c}" title="${esc(x.title || "")} · ${CH[x.c]} · ${esc(x.st)}"><b>${CH[x.c]}${x.time ? " " + esc(x.time) : ""}</b> ${esc(x.title || "Sem título")}${warn ? ' <span role="img" aria-label="falta texto ou trecho a preencher">⚠</span>' : ""}</button>`;
+  return `<button type="button" class="cchip ${x.st === "publicado" ? "pub" : x.st === "agendado" ? "ag" : x.st === "aprovado" ? "ap" : ""}${isEsp(x.r) ? " esp" : ""}${x.r.adiado && !["publicado", "agendado"].includes(x.st) ? " adiada" : ""}" data-a="texto" data-id="${esc(x.r.id)}" data-canal="${x.c}" title="${esc(x.title || "")} · ${CH[x.c]} · ${esc(x.st)}"><b>${CH[x.c]}${x.time ? " " + esc(x.time) : ""}</b> ${x.r.adiado && !["publicado", "agendado"].includes(x.st) ? "<i>adiada</i> " : ""}${esc(x.title || "Sem título")}${warn ? ' <span role="img" aria-label="falta texto ou trecho a preencher">⚠</span>' : ""}</button>`;
 }
 function postCal(a) {
   const all = deliveries(a),
@@ -1768,16 +1777,17 @@ function postCal(a) {
   for (let d = r.from; d <= r.to; d = addDays(d, 1)) days.push(d);
   const t = today(),
     und = by[""] || [],
-    wk = PC.v === "semana";
+    wk = PC.v === "semana",
+    ex = ed.extras();
   const cells = days
     .map((d) => {
       const L = by[d] || [],
         out = r.month != null && +d.slice(5, 7) - 1 !== r.month,
         lab = +d.slice(8) + (wk || +d.slice(8) === 1 ? " " + MESC[+d.slice(5, 7) - 1] : "");
-      return `<div class="cday${d === t ? " today" : ""}${out ? " out" : ""}" data-a="pcdia" data-id="${d}"><button type="button" class="dnum" data-a="pcdia" data-id="${d}"><span class="wdl">${DIAS[dow(d)]}</span>${lab}</button>${L.map(pchip).join("")}${L.length ? `<span class="cdots">${L.length}</span>` : ""}</div>`;
+      return `<div class="cday${d === t ? " today" : ""}${out ? " out" : ""}" data-a="pcdia" data-id="${d}"><button type="button" class="dnum" data-a="pcdia" data-id="${d}"><span class="wdl">${DIAS[dow(d)]}</span>${lab}</button>${L.map(pchip).join("")}${(ex[d] || []).join("")}${L.length || ex[d] ? `<span class="cdots">${L.length + (ex[d]?.length || 0)}</span>` : ""}</div>`;
     })
     .join("");
-  const any = all.some((x) => x.date >= r.from && x.date <= r.to);
+  const any = all.some((x) => x.date >= r.from && x.date <= r.to) || days.some((d) => ex[d]);
   return `<div class="card" style="margin-bottom:14px"><div class="head"><h2>Calendário de posts</h2><span class="sp"></span><div class="seg" role="group" aria-label="Período">${[
     ["semana", "Semana"],
     ["mes", "Mês"],
@@ -1787,7 +1797,7 @@ function postCal(a) {
       "",
     )}</div><button class="mini" data-a="pcprev" aria-label="${wk ? "Semana anterior" : "Mês anterior"}">‹</button><button class="mini" data-a="pchoje">Hoje</button><button class="mini" data-a="pcnext" aria-label="${wk ? "Próxima semana" : "Próximo mês"}">›</button><button class="mini" data-a="textos">Baixar todos os textos</button></div>
  <div class="ctitle">${r.title}</div><div class="cgrid ${wk ? "semana" : "mes"}">${DIAS.map((d) => `<div class="chd">${d}</div>`).join("")}${cells}</div>
- <div class="small muted clegend"><span class="lg pub"></span>publicado <span class="lg ag"></span>agendado <span class="lg ap"></span>aprovado <span class="lg"></span>rascunho · tracejado = espontânea · ⚠ falta texto</div>${any ? "" : '<p class="muted small">Nada neste período. Use ‹ › pra navegar.</p>'}
+ <div class="small muted clegend"><span class="lg pub"></span>publicado <span class="lg ag"></span>agendado <span class="lg ap"></span>aprovado <span class="lg"></span>rascunho · tracejado = espontânea · ⚠ falta texto · ◇ pauta planejada · ⚗ experimento · ★ marco · ✕ cancelada</div>${any ? "" : '<p class="muted small">Nada neste período. Use ‹ › pra navegar.</p>'}
  ${und.length ? `<h3 style="margin:16px 0 2px">Sem data</h3><div class="rows">${und.map(delivRow).join("")}</div>` : ""}</div>`;
 }
 function allTexts() {
@@ -3754,6 +3764,7 @@ const RTABS = [
   ["ideias", "Outras ideias", (x) => x._c === "ideias" && x.tipo !== "livros"],
   ["esp", "Espontâneas", (x) => false],
   ["notas", "Minhas notas", (x) => false],
+  ["banco", "Banco de ideias", (x) => false],
 ];
 const espList = () =>
   D.rascunhos
@@ -3799,24 +3810,24 @@ function radarPage() {
   return (
     head(
       "Radar",
-      (old && !["esp", "notas"].includes(cur[0])
+      (old && !["esp", "notas", "banco"].includes(cur[0])
         ? `<button data-a="antigos" aria-pressed="${!!F.old}">${F.old ? "Esconder" : "Ver"} antigos (${old})</button>`
         : "") +
-        (["esp", "notas"].includes(cur[0]) ? "" : sel("status", "Status", ["novo", "salvo", "usado", "descartado"])) +
+        (["esp", "notas", "banco"].includes(cur[0]) ? "" : sel("status", "Status", ["novo", "salvo", "usado", "descartado"])) +
         limpa("status", "tipo") +
         (cur[0] === "ideias" ? sel("tipo", "Tipo", ["mercado", "repertorio", "humor"]) : "") +
         (cur[0] === "notas"
           ? `<button data-a="add" data-c="notas">+ Nota</button>`
-          : cur[0] === "esp"
+          : cur[0] === "esp" || cur[0] === "banco"
             ? ""
             : cur[0] === "tech"
               ? `<button data-a="add" data-c="topicos">+ Tópico</button>`
               : `<button data-a="add" data-c="ideias">+ Ideia</button>`),
     ) +
-    `<div class="seg rtabs" role="group" aria-label="Assunto do radar">${RTABS.map(([k, l, f]) => `<button type="button" data-a="radar" data-id="${k}" aria-pressed="${cur[0] === k}">${l} <small>${k === "esp" ? espList().length : k === "notas" ? D.notas.filter(match).length : all.filter(f).length}</small></button>`).join("")}</div>` +
+    `<div class="seg rtabs" role="group" aria-label="Assunto do radar">${RTABS.map(([k, l, f]) => `<button type="button" data-a="radar" data-id="${k}" aria-pressed="${cur[0] === k}">${l} <small>${k === "banco" ? ed.quantasNoBanco() : k === "esp" ? espList().length : k === "notas" ? D.notas.filter(match).length : all.filter(f).length}</small></button>`).join("")}</div>` +
     (cur[0] === "quentes"
       ? `<p class="muted small">Só o que foi publicado nos últimos ${HOT} dias, do mais novo pro mais antigo.</p>`
-      : old && !F.old && !["esp", "notas"].includes(cur[0])
+      : old && !F.old && !["esp", "notas", "banco"].includes(cur[0])
         ? '<p class="muted small">Novidades com mais de duas semanas saem daqui sozinhas. Nada é apagado, e o que você salvou continua.</p>'
         : "") +
     (cur[0] === "notas"
@@ -3829,9 +3840,11 @@ function radarPage() {
         )
       : cur[0] === "esp"
         ? espBody()
-        : items.length
-          ? `<div class="grid">${items.map((x) => card[x._c](x)).join("")}</div>`
-          : empty(none))
+        : cur[0] === "banco"
+          ? ed.banco()
+          : items.length
+            ? `<div class="grid">${items.map((x) => card[x._c](x)).join("")}</div>`
+            : empty(none))
   );
 }
 const dropped = (x) => x.meu_status === "não quero";
@@ -4499,7 +4512,7 @@ function edDay(d, i, t) {
     o = optsOn(d),
     r = radarOn(d),
     past = d < t;
-  return `<div class="day${d === t ? " hoje" : ""}${past ? " foi" : ""}${!p.length && !past && d >= DIARIO ? " vazio" : ""}"><div><b>${WD[i][0].toUpperCase() + WD[i].slice(1)}</b> <span class="muted small">${br(d).slice(0, 5)}${d === t ? ", hoje" : ""}</span></div>${p.map((x) => `<div class="edp"><a href="#" data-a="edit" data-c="rascunhos" data-id="${esc(x.id)}">${esc(x.titulo || String(x.linkedin || "Sem título").slice(0, 50))}</a><div><span class="tag ${x.status === "publicado" ? "good" : x.status === "agendado" ? "gold" : x.status === "aprovado" ? "blue" : ""}">${esc(x.status)}${x.agendar_hora && x.status !== "publicado" ? " · " + esc(x.agendar_hora) : ""}</span></div></div>`).join("")}${!past && o.length ? `<button class="mini gold" data-a="opcoes" data-id="${d}">Escolher entre ${o.length}</button>` : ""}${
+  return `<div class="day${d === t ? " hoje" : ""}${past ? " foi" : ""}${!p.length && !past && d >= DIARIO ? " vazio" : ""}"><div><b>${WD[i][0].toUpperCase() + WD[i].slice(1)}</b> <span class="muted small">${br(d).slice(0, 5)}${d === t ? ", hoje" : ""}</span></div>${past ? "" : edTema(i)}${p.map((x) => `<div class="edp"><a href="#" data-a="edit" data-c="rascunhos" data-id="${esc(x.id)}">${esc(x.titulo || String(x.linkedin || "Sem título").slice(0, 50))}</a><div><span class="tag ${x.status === "publicado" ? "good" : x.status === "agendado" ? "gold" : x.status === "aprovado" ? "blue" : ""}">${esc(x.status)}${x.agendar_hora && x.status !== "publicado" ? " · " + esc(x.agendar_hora) : ""}</span></div></div>`).join("")}${!past && o.length ? `<button class="mini gold" data-a="opcoes" data-id="${d}">Escolher entre ${o.length}</button>` : ""}${
     !past && !p.length
       ? r
           .slice(0, 2)
@@ -4511,6 +4524,10 @@ function edDay(d, i, t) {
       : ""
   }${!p.length && (past || (!o.length && !r.length)) ? `<span class="muted small">${past ? "Sem post" : "Nada ainda"}</span>` : ""}${!past && !p.length ? `<button class="mini" data-a="newday" data-c="${DIACAT[i]}" data-id="${d}">+ Escrever</button>` : ""}</div>`;
 }
+const edTema = (i) => {
+  const v = ed.config().semana[i];
+  return `<div class="small muted ed-tema">${esc(v.nome)}${v.hora ? ` · hipótese ${esc(v.hora)}` : ""}</div>`;
+};
 const rows = (a, fn, msg) => (a.length ? `<div class="rows">${a.map(fn).join("")}</div>` : empty(msg));
 const evDone = (e) => e.status === "Cancelado" || e.meu_status === "não vou";
 const upcoming = () =>
@@ -4697,6 +4714,33 @@ function hero() {
     t = today();
   return `<section class="hero ${noite ? "noite" : "dia"}"><img class="cena" src="${ARTE[noite ? "cenaD" : "cenaL"]}" alt="Rodolfo, o gato laranja, ${noite ? "dormindo" : "se espreguiçando"} na mesa de trabalho"><div class="txt"><h1>${g}, <em>{{dono}}</em></h1><p>${n ? `Hoje, ${WD[dow(t)]}, ${n === 1 ? "tem 1 coisa esperando" : "tem " + n + " coisas esperando"} você.` : `Hoje é ${WD[dow(t)]} e está tudo em dia.`}</p><p>${next ? `Próximo post: <b>${esc(next.titulo)}</b>, ${esc(whenTxt(next))}${next.status === "aprovado" ? " (ainda falta agendar no LinkedIn)" : ""}.` : "Nenhum post com horário marcado ainda."}</p></div></section>`;
 }
+const ed = editorial({
+  D,
+  F: () => F,
+  aberto: {},
+  esc,
+  br,
+  fmt,
+  pct,
+  get,
+  save,
+  open,
+  empty: (m) => empty(m),
+  dlg,
+  toast,
+  render: () => render(),
+  today,
+  newId,
+  isOpt,
+  match,
+  CATS,
+  edit,
+  ir5k: () => {
+    mtab = "5k";
+    location.hash = "metricas";
+    render();
+  },
+});
 const PAGES = {
   visao: [
     "Hoje",
@@ -4754,9 +4798,12 @@ const PAGES = {
         publicado: "Ver e medir",
         descartado: "Ver",
       };
-      const views = `<div class="seg" role="group" aria-label="Como ver a pauta">${[
+      const views = `<div class="seg ed-vistas" role="group" aria-label="Como ver a pauta">${[
         ["data", "Calendário"],
         ["quadro", "Quadro"],
+        ["ano", "Ano"],
+        ["producao", "Produção"],
+        ["exp", "Experimentos"],
       ]
         .map(([k, l]) => `<button type="button" data-a="vista" data-id="${k}" aria-pressed="${pview === k}">${l}</button>`)
         .join("")}</div>`;
@@ -4764,25 +4811,33 @@ const PAGES = {
         head(
           "Pauta",
           views +
-            sel("categoria", "Categoria", CATS) +
+            (["data", "quadro"].includes(pview) ? sel("categoria", "Categoria", CATS) : "") +
             (pview === "quadro" ? `<button data-a="desc">${F.desc ? "Esconder" : "Ver"} descartados</button>` : "") +
             `<button class="gold" data-a="add" data-c="rascunhos">+ Novo post</button>`,
         ) +
-        `<div class="card" style="margin-bottom:14px"><h2>Semana editorial</h2>${week()}</div>` +
+        (["data", "quadro"].includes(pview)
+          ? `<div class="card" style="margin-bottom:14px"><h2>Semana editorial</h2>${week()}</div>`
+          : "") +
         (pview === "data"
           ? postCal(a)
-          : `<div class="board" style="--n:${lanes.length}">${lanes
-              .map((s) => {
-                const c = a
-                  .filter((x) => x.status === s)
-                  .sort((x, y) =>
-                    String(x.agendar_data || x.dia_sugerido || "9").localeCompare(
-                      String(y.agendar_data || y.dia_sugerido || "9"),
-                    ),
-                  );
-                return `<div class="lane" data-lane="${s}"><div><h2>${s[0].toUpperCase() + s.slice(1)} <span class="muted">${c.length}</span></h2><div class="small muted">${help[s]}</div></div>${c.map((x) => `<article class="card item" draggable="true" data-drag="${esc(x.id)}"><div><span class="tag blue">${esc(x.categoria)}</span>${x.episodio ? `<span class="tag">ep. ${esc(x.episodio)}</span>` : ""}${chTags(x)}${x.agendar_data ? `<span class="tag gold">${esc(whenTxt(x))}</span>` : x.dia_sugerido ? `<span class="tag">${br(x.dia_sugerido).slice(0, 5)}</span>` : ""}</div><h3>${esc(x.titulo)}</h3><div class="small muted">${esc(String(x.linkedin || "").slice(0, 110))}…</div><div class="acts">${act("edit", "rascunhos", x.id, quick[s], s === "rascunho" || s === "aprovado" ? "primary" : "")}</div></article>`).join("") || empty("Nada aqui")}</div>`;
-              })
-              .join("")}</div>`)
+          : pview === "ano"
+            ? ed.anual()
+            : pview === "producao"
+              ? ed.producao()
+              : pview === "exp"
+                ? ed.experimentos()
+                : `<div class="board" style="--n:${lanes.length}">${lanes
+                    .map((s) => {
+                      const c = a
+                        .filter((x) => x.status === s)
+                        .sort((x, y) =>
+                          String(x.agendar_data || x.dia_sugerido || "9").localeCompare(
+                            String(y.agendar_data || y.dia_sugerido || "9"),
+                          ),
+                        );
+                      return `<div class="lane" data-lane="${s}"><div><h2>${s[0].toUpperCase() + s.slice(1)} <span class="muted">${c.length}</span></h2><div class="small muted">${help[s]}</div></div>${c.map((x) => `<article class="card item" draggable="true" data-drag="${esc(x.id)}"><div><span class="tag blue">${esc(x.categoria)}</span>${x.episodio ? `<span class="tag">ep. ${esc(x.episodio)}</span>` : ""}${chTags(x)}${x.agendar_data ? `<span class="tag gold">${esc(whenTxt(x))}</span>` : x.dia_sugerido ? `<span class="tag">${br(x.dia_sugerido).slice(0, 5)}</span>` : ""}</div><h3>${esc(x.titulo)}</h3><div class="small muted">${esc(String(x.linkedin || "").slice(0, 110))}…</div><div class="acts">${act("edit", "rascunhos", x.id, quick[s], s === "rascunho" || s === "aprovado" ? "primary" : "")}</div></article>`).join("") || empty("Nada aqui")}</div>`;
+                    })
+                    .join("")}</div>`)
       );
     },
   ],
@@ -5995,7 +6050,13 @@ document.addEventListener("click", async (e) => {
   e.preventDefault();
   const { a, c, id } = el.dataset,
     x = c && D[c] ? get(c, id) : null;
-  if (a === "add") edit(c);
+  if (ed.clique(a, c, id)) return;
+  if (a === "edir") {
+    PC.v = "semana";
+    PC.a = id;
+    pview = "data";
+    render();
+  } else if (a === "add") edit(c);
   else if (a === "addvol")
     edit("voluntariado", null, { area: VF[id]?.[1] || "", ...(id === "voluntariado" ? { setor: F.setor || "Tecnologia" } : {}) });
   else if (a === "edit") edit(c, id);
@@ -6066,7 +6127,8 @@ document.addEventListener("click", async (e) => {
     patch(c, id, { meu_status: "interessada" });
     toast("Marcado");
   } else if (a === "draft" && x) {
-    const cat = c === "projetos" ? "projeto" : ehMiniAula(x.categoria) ? MINI : "novidade",
+    const cat =
+        c === "projetos" ? "projeto" : ehMiniAula(x.categoria) ? MINI : CATS.includes(x.categoria) ? x.categoria : "novidade",
       t = x.titulo || x.repo || String(x.texto).slice(0, 70),
       from = ["topicos", "ideias", "projetos"].includes(c),
       k = c + "/" + id,
@@ -6076,13 +6138,16 @@ document.addEventListener("click", async (e) => {
       categoria: cat,
       titulo: t,
       origem: k,
+      ...(from ? ed.herdar(x) : {}),
       linkedin: [x.gancho || x.angulo || "", x.resumo || x.texto || "", x.url || ""].filter(Boolean).join("\n\n"),
     });
     if (from && was !== "usado")
       dlg.addEventListener(
         "close",
         () => {
-          if (!D.rascunhos.some((q) => q.origem === k) && get(c, id)?.status === "usado") patch(c, id, { status: was });
+          const novo = D.rascunhos.find((q) => q.origem === k);
+          if (novo) ed.associar(x, novo.id);
+          else if (get(c, id)?.status === "usado") patch(c, id, { status: was });
         },
         { once: true },
       );

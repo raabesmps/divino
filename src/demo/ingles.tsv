@@ -1417,3 +1417,247 @@ Este post não tem identificador do Zernio.	This post has no Zernio identifier.
 Espere a coleta em andamento terminar.	Wait for the running collection to finish.
 , revisado em #; original: # impressões, lido em #, {}	, revised on #; original: # impressions, read on #, {}
 revisado, original #	revised, original #
+Exemplo: como uma fila evita cobrança em dobro	Example: how a queue prevents double charging
+Mini-aula inventada para mostrar o banco de ideias.	Made-up mini lesson to show the idea bank.
+Exemplo: o que um devlog pode contar	Example: what a devlog can tell
+Outra ideia inventada.	Another made-up idea.
+Exemplo: abrir com pergunta	Example: open with a question
+Abrir com uma pergunta aumenta os comentários.	Opening with a question brings more comments.
+Estilo de abertura	Opening style
+Exemplo de série	Example series
+Ano	Year
+Produção	Production
+Experimentos	Experiments
+Mini-aula técnica exclusiva do LinkedIn	LinkedIn-only technical mini lesson
+Conteúdo curto, humor ou carreira	Short content, humour or career
+Artigo técnico, com versões em português e inglês	Technical article, in Portuguese and English
+Dica técnica, opinião ou descoberta	Technical tip, opinion or finding
+Projetos autorais e devlogs	Own projects and devlogs
+Conteúdo pessoal, carreira ou repertório	Personal content, career or reading
+Planejamento e avaliação	Planning and review
+Pauta planejada: {}	Planned item: {}
+Pauta planejada:	Planned item:
+rascunho · tracejado = espontânea · ⚠ falta texto · ◇ pauta planejada · ⚗ experimento · ★ marco · ✕ cancelada	draft · dashed = casual · ⚠ text missing · ◇ planned item · ⚗ experiment · ★ milestone · ✕ cancelled
+Experimento: {}	Experiment: {}
+Experimento:	Experiment:
+Avaliar: {}	Review: {}
+Começa: {}	Starts: {}
+Marco do Projeto 5K: {}	Project 5K milestone: {}
+Marco do Projeto 5K:	Project 5K milestone:
+Meta do mês: # seguidores	Month target: # followers
+#: # item	#: # item
+#: # itens	#: # items
+#: # item, {}	#: # item, {}
+#: # itens, {}	#: # items, {}
+Ano anterior	Previous year
+Próximo ano	Next year
+Este ano	This year
+Calendário anual de #	#: annual calendar
+Planejamento não é agendamento: nada daqui vai para o Zernio sozinho.	Planning is not scheduling: nothing here goes to Zernio by itself.
+Pilar	Pillar
+Canal	Channel
+Experimento	Experiment
+Ideia	Idea
+Selecionada	Selected
+Em produção	In production
+Revisão técnica	Technical review
+Produção visual	Visual production
+Aguardando aprovação	Awaiting approval
+Aprovada	Approved
+Agendada	Scheduled
+Publicada	Published
+Adiada	Postponed
+Cancelada	Cancelled
+Pilar: tudo	Pillar: all
+Canal: tudo	Channel: all
+Experimento: tudo	Experiment: all
+Engenharia de software e arquitetura	Software engineering and architecture
+Mini-aulas técnicas	Technical mini lessons
+IA e agentes	AI and agents
+Projetos autorais e construção em público	Own projects and building in public
+Carreira e experiências profissionais	Career and work experience
+Humor e personalidade	Humour and personality
+Repertório, livros e aprendizados	Reading, books and lessons
+publicada	published
+agendada	scheduled
+aprovada	approved
+em produção	in production
+planejada	planned
+adiada ou cancelada	postponed or cancelled
+marco ou experimento	milestone or experiment
+# pauta	# item
+# pautas	# items
+# pauta · # agendada(s)	# item · # scheduled
+# pautas · # agendada(s)	# items · # scheduled
+# pauta · # publicada(s)	# item · # published
+# pautas · # publicada(s)	# items · # published
+# pautas · # agendada(s) · # publicada(s)	# items · # scheduled · # published
+O que está pendente	What is pending
+incompleta: falta {}	incomplete: missing {}
+versão em português, capa, primeiro comentário, revisão editorial	Portuguese version, cover, first comment, editorial review
+versão em inglês, capa, fontes, revisão técnica, revisão editorial	English version, cover, sources, technical review, editorial review
+fontes, revisão editorial	sources, editorial review
+materiais completos	materials complete
+Selecionadas, ainda sem rascunho	Selected, no draft yet
+Nenhuma pauta pendente com esses filtros.	Nothing pending with these filters.
++ Experimento	+ Experiment
+Os números mostram o que foi observado. Diferenças de formato, categoria, idade e distribuição impedem dizer que uma coisa causou a outra.	The numbers show what was observed. Differences in format, category, age and distribution rule out saying one thing caused another.
+aguardando avaliação	awaiting review
+avaliado	reviewed
+sem período	no period
+Hipótese:	Hypothesis:
+Hipótese ainda não escrita.	Hypothesis not written yet.
+# post(s) associado(s), # com número em D+# · Impressões, mediana a partir de #	# linked post(s), # with a D+# number · Impressions, median from #
+Nenhum post associado: sem números para mostrar.	No linked posts: no numbers to show.
+Mediana	Median
+Impulsionado ou pago	Boosted or paid
+Sem classificação	Unclassified
+Resultado observado:	Observed result:
+Limitações:	Limitations:
+Decisão:	Decision:
+Plano de #	# plan
+Sugestão revisável. Mudar um tema guarda o anterior.	A suggestion you can revise. Changing a theme keeps the previous one.
+Horários de publicação	Publishing times
+Revisar	Revise
+Criar experimento	Create experiment
+Formatos de conteúdo	Content formats
+Estilos de abertura	Opening styles
+Utilidade dos diagramas e GIFs	Usefulness of diagrams and GIFs
+Conteúdo técnico bilíngue	Bilingual technical content
+Chamadas para interação	Calls to interact
+Frequência de publicação	Publishing frequency
+Séries técnicas recorrentes	Recurring technical series
+Conteúdo de carreira e autoridade	Career and authority content
+Profundidade dos conteúdos	Depth of content
+Replicação dos formatos mais promissores	Repeating the most promising formats
+Versão em português	Portuguese version
+Versão em inglês	English version
+Capa	Cover
+GIF	GIF
+Diagramas	Diagrams
+Imagens internas	Inline images
+Texto alternativo	Alt text
+Fontes	Sources
+Links dos artigos	Article links
+Primeiro comentário	First comment
+Numeração do episódio	Episode number
+Revisão editorial	Editorial review
+Planejamento e materiais	Planning and materials
+completa	complete
+Etapa	Stage
+Série	Series
+Horário planejado (hipótese)	Planned time (hypothesis)
+hipótese #	hypothesis #
+{} · hipótese #	{} · hypothesis #
+obrigatório	required
+falta no post	missing in the post
+conferido no post	checked in the post
+não se aplica	not applicable
+não marcado	not marked
+falta	missing
+pronto	ready
+Adiar ou cancelar	Postpone or cancel
+Motivo	Reason
+Novo dia (só para adiar)	New day (to postpone only)
+Adiar	Postpone
+Cancelar pauta	Cancel item
+Escreva o motivo.	Write the reason.
+Adiada: {}	Postponed: {}
+Cancelada: {}	Cancelled: {}
+adiada	postponed
+Reativar	Reactivate
+Etapa atualizada	Stage updated
+Novo experimento	New experiment
+Hipótese	Hypothesis
+Justificativa	Rationale
+Início	Start
+Fim	End
+Variável investigada	Variable studied
+Indicador principal	Main indicator
+Indicadores secundários	Secondary indicators
+Critério de sucesso planejado	Planned success criterion
+Critérios de inclusão	Inclusion criteria
+Critérios de exclusão	Exclusion criteria
+Posts associados	Linked posts
+Resultado observado	Observed result
+Limitações	Limitations
+Decisão	Decision
+ainda sem decisão	no decision yet
+repetir	repeat
+ajustar	adjust
+abandonar	drop
+segue pelas datas	follows the dates
+cancelado	cancelled
+Dê um título.	Give it a title.
+Escreva a hipótese.	Write the hypothesis.
+Informe início e fim.	Enter start and end.
+O fim não pode ser antes do início.	The end cannot come before the start.
+O experimento ainda não começou: não há resultado nem decisão para registrar.	The experiment has not started: there is no result or decision to record.
+Tema de janeiro	January theme
+Tema de fevereiro	February theme
+Tema de março	March theme
+Tema de abril	April theme
+Tema de maio	May theme
+Tema de junho	June theme
+Tema de julho	July theme
+Tema de agosto	August theme
+Tema de setembro	September theme
+Tema de outubro	October theme
+Tema de novembro	November theme
+Tema de dezembro	December theme
+Plano atualizado	Plan updated
+Experimento salvo	Experiment saved
+Banco de ideias	Idea bank
+Levar pro banco	Add to bank
+Planejamento	Planning
+alta	high
+média	medium
+baixa	low
+sem código	no code
++ Ideia no banco	+ Idea in the bank
+Pilares e séries	Pillars and series
+# ideia no banco. Sugestões continuam sendo ideias até você transformar em rascunho e aprovar.	# idea in the bank. Suggestions stay ideas until you turn them into a draft and approve it.
+# ideias no banco. Sugestões continuam sendo ideias até você transformar em rascunho e aprovar.	# ideas in the bank. Suggestions stay ideas until you turn them into a draft and approve it.
+Nada no banco com esses filtros.	Nothing in the bank with these filters.
+I-#
+{} · sugerida para #	{} · suggested for #
+sugerida para #	suggested for #
+{} · mini-aula · carrossel · LinkedIn · pt · {} · sugerida para #	{} · mini lesson · carousel · LinkedIn · pt · {} · suggested for #
+Abrir rascunho	Open draft
+Ideia salva	Idea saved
+Tema de {}	{} theme
+Horário de {}	{} time
+Pilares, séries e semana	Pillars, series and week
+Pilares, um por linha	Pillars, one per line
+Séries, uma por linha	Series, one per line
+Semana de referência (não é obrigação de publicar todo dia)	Reference week (posting every day is not required)
+Materiais obrigatórios por categoria	Required materials by category
+Configuração salva	Settings saved
+Nova ideia no banco	New idea in the bank
+Descrição	Description
+Pilar editorial	Editorial pillar
+Categoria do post	Post category
+Formato sugerido	Suggested format
+Idioma	Language
+pt
+en
+pt e en	pt and en
+Data sugerida	Suggested date
+Horário (hipótese)	Time (hypothesis)
+Objetivo estratégico	Strategic goal
+Origem da ideia	Idea origin
+Ideia do banco	Idea from the bank
+Identificador I-#	Identifier I-#
+Voltar para ideia	Back to idea
+Selecionar	Select
+Aprovar, agendar e publicar só pelos botões do post, com a sua confirmação.	Approve, schedule and publish only with the post buttons, with your confirmation.
+O post já foi publicado; a etapa dele não muda.	The post is already published; its stage does not change.
+Está agendado. Cancele o agendamento no post antes de mudar a etapa.	It is scheduled. Cancel the schedule in the post before changing the stage.
+Para produzir, use “Virar rascunho”: assim a ideia não é duplicada.	To produce it, use “Turn into draft”, so the idea is not duplicated.
+A etapa segue o rascunho desta ideia.	The stage follows this idea's draft.
+Mês anterior	Previous month
+Próximo mês	Next month
+em andamento	in progress
+Orgânico	Organic
+Recuperar	Restore
+Números do experimento	Experiment numbers
