@@ -26,6 +26,7 @@ import {
   ordenarBanco,
   proximoCodigo,
   rascunhoDaIdeia,
+  semPostNoPainel,
   resultadoDoExperimento,
   resumoAnual,
   revisarPlano,
@@ -67,8 +68,18 @@ export function editorial(ctx) {
   const radar = () => [...D.topicos.map((x) => ({ ...x, _c: "topicos" })), ...D.ideias.map((x) => ({ ...x, _c: "ideias" }))];
   const pautas = () => D.rascunhos.filter((r) => !isOpt(r));
   const experimentos = () => lerExperimentos(D.experimentos, get("config", "experimento"), today());
+  const leituraExterna = () => get("config", "zernio_agendados") || {};
+  const externos = () => semPostNoPainel(leituraExterna().itens || [], D.rascunhos, today());
+  /** Diz quando a consulta dos agendados não valeu, para a falta de um item não parecer confirmação. */
+  function avisoExternos() {
+    const l = leituraExterna();
+    if (!l.erro) return "";
+    const antes = l.quando ? ` Mostrando o que foi lido em ${dia(l.quando.slice(0, 10))}.` : "";
+    return `<div class="note" role="status">Agendamentos feitos direto no Zernio não foram conferidos: ${esc(l.erro)}${antes}</div>`;
+  }
   const itens = () => {
     return itensDoCalendario({
+      externos: externos(),
       rascunhos: pautas(),
       ideias: radar(),
       experimentos: experimentos(),
@@ -108,11 +119,15 @@ export function editorial(ctx) {
     return por;
   }
   function chip(i) {
-    const sinal = { ideia: "◇", experimento: "⚗", marco: "★", pauta: "✕" }[i.natureza];
-    const nome = { ideia: "Pauta planejada", experimento: "Experimento", marco: "Marco do Projeto 5K", pauta: "Cancelada" }[
-      i.natureza
-    ];
-    return `<button type="button" class="cchip ed-chip ed-${i.natureza}" data-a="edabrir" data-c="${esc(i.colecao)}" data-id="${esc(i.id)}" title="${esc(nome)}: ${esc(i.titulo)}"><b aria-hidden="true">${sinal}</b> <span class="sr">${nome}: </span>${esc(i.titulo)}</button>`;
+    const sinal = { ideia: "◇", experimento: "⚗", marco: "★", pauta: "✕", externo: "↗" }[i.natureza];
+    const nome = {
+      ideia: "Pauta planejada",
+      experimento: "Experimento",
+      marco: "Marco do Projeto 5K",
+      pauta: "Cancelada",
+      externo: "Agendamento externo",
+    }[i.natureza];
+    return `<button type="button" class="cchip ed-chip ed-${i.natureza}" data-a="edabrir" data-c="${esc(i.colecao)}" data-id="${esc(i.id)}" title="${esc(nome)}: ${esc(i.titulo)}"><b aria-hidden="true">${sinal}</b> <span class="sr">${nome}: </span>${i.natureza === "externo" ? esc(i.hora) + " " : ""}${esc(i.titulo)}</button>`;
   }
 
   /* ---------- visão anual ---------- */
@@ -147,7 +162,7 @@ export function editorial(ctx) {
         .join("")}</div>`;
     };
     return `<div class="card" style="margin-bottom:14px"><div class="head"><h2>Calendário anual de ${y}</h2><span class="sp"></span><button class="mini" data-a="edano" data-id="${y - 1}" aria-label="Ano anterior">‹</button><button class="mini" data-a="edano" data-id="0">Este ano</button><button class="mini" data-a="edano" data-id="${y + 1}" aria-label="Próximo ano">›</button></div>
-    <p class="small muted">Planejamento não é agendamento: nada daqui vai para o Zernio sozinho.</p>${filtros()}
+    <p class="small muted">Planejamento não é agendamento: nada daqui vai para o Zernio sozinho.</p>${avisoExternos()}${filtros()}
     <div class="small muted ed-legenda"><span class="pub"></span>publicada <span class="ag"></span>agendada <span class="ap"></span>aprovada <span class="prod"></span>em produção <span class="ideia"></span>planejada <span class="parada"></span>adiada ou cancelada <span class="marco"></span>marco ou experimento</div>
     <div class="ed-ano">${meses
       .map(
@@ -164,12 +179,13 @@ export function editorial(ctx) {
     const data = dataPlanejada(r),
       hora = horaPlanejada(r);
     const parada = r.adiado?.motivo || r.cancelamento?.motivo;
+    const materiais = !c.avaliado
+      ? ""
+      : c.completa
+        ? '<span class="tag good">materiais completos</span>'
+        : `<span class="tag warn">incompleta: falta ${esc(c.faltam.map((f) => f.nome.toLowerCase()).join(", "))}</span>`;
     return `<div class="deliv"><span class="tag">${dia(data)}${hora ? " · " + esc(hora) : ""}</span><div class="t"><b>${esc(r.titulo || "Sem título")}</b><div>${etapaTag(e)}${r.pilar ? `<span class="tag blue">${esc(r.pilar)}</span>` : ""}${
-      e === "publicada"
-        ? ""
-        : c.completa
-          ? '<span class="tag good">materiais completos</span>'
-          : `<span class="tag warn">incompleta: falta ${esc(c.faltam.map((f) => f.nome.toLowerCase()).join(", "))}</span>`
+      e === "publicada" ? "" : materiais
     }${parada ? `<span class="small muted">${esc(parada)}</span>` : ""}</div></div><button class="mini" data-a="edit" data-c="rascunhos" data-id="${esc(r.id)}">Abrir</button></div>`;
   }
   function producao() {
@@ -190,14 +206,23 @@ export function editorial(ctx) {
     const selecionadas = radar().filter(
       (i) => etapaDaIdeia(i, D.rascunhos) === "selecionada" && !rascunhoDaIdeia(i, D.rascunhos) && noBanco(i),
     );
-    return `<div class="card" style="margin-bottom:14px"><h2>O que está pendente</h2>${filtros()}${
+    const fora = f.filter((i) => i.natureza === "externo");
+    const listaExterna = fora.length
+      ? `<h3 style="margin:14px 0 2px">Agendamentos externos <span class="muted">${fora.length}</span></h3><p class="small muted">Feitos direto no Zernio, sem post no painel. Nada é criado nem alterado a partir deles.</p><div class="rows">${fora
+          .map(
+            (i) =>
+              `<div class="deliv"><span class="tag">${dia(i.data)} · ${esc(i.hora)}</span><div class="t"><b>${esc(i.titulo)}</b><div class="small muted">Origem: Zernio · id ${esc(i.id)}</div></div></div>`,
+          )
+          .join("")}</div>`
+      : "";
+    return `<div class="card" style="margin-bottom:14px"><h2>O que está pendente</h2>${avisoExternos()}${filtros()}${
       grupos
         .map(
           ([nome, l]) =>
             `<h3 style="margin:14px 0 2px">${nome} <span class="muted">${l.length}</span></h3><div class="rows">${l.map(linha).join("")}</div>`,
         )
         .join("") || ctx.empty("Nenhuma pauta pendente com esses filtros.")
-    }${
+    }${listaExterna}${
       selecionadas.length && !ctx.F().edEtapa
         ? `<h3 style="margin:14px 0 2px">Selecionadas, ainda sem rascunho <span class="muted">${selecionadas.length}</span></h3><div class="rows">${selecionadas.map((i) => `<div class="deliv"><span class="tag">${dia(i.dia_sugerido)}</span><div class="t"><b>${esc(i.titulo)}</b></div><button class="mini" data-a="edideia" data-c="${i._c}" data-id="${esc(i.id)}">Abrir</button></div>`).join("")}</div>`
         : ""
@@ -321,7 +346,7 @@ export function editorial(ctx) {
     const k = checklist(o, c.obrigatorios);
     const emProducao = (ETAPAS_DA_PAUTA.includes(e) || e === "producao") && o.status === "rascunho";
     return `<details class="ed-post"${ctx.aberto.post ? " open" : ""}><summary>Planejamento e materiais ${etapaTag(e)}${
-      e === "publicada"
+      e === "publicada" || !k.avaliado
         ? ""
         : k.completa
           ? '<span class="tag good">completa</span>'
@@ -335,6 +360,7 @@ export function editorial(ctx) {
         : ""
     }<label>Pilar<select name="pilar">${opcoes(c.pilares, o.pilar || "", "—")}</select></label><label>Série<input name="serie" list="eds" value="${esc(o.serie)}"></label><datalist id="eds">${c.series.map((s) => `<option value="${esc(s)}">`).join("")}</datalist><label>Horário planejado (hipótese)<input type="time" name="hora_planejada" value="${esc(o.hora_planejada)}"></label></div>
     ${o.adiado ? `<div class="note">Adiada: ${esc(o.adiado.motivo)}</div>` : ""}${o.cancelamento ? `<div class="note">Cancelada: ${esc(o.cancelamento.motivo)}</div>` : ""}
+    ${k.avaliado ? "" : '<p class="small muted">Este post já estava agendado ou publicado: os materiais não são cobrados depois.</p>'}
     <ul class="ed-mat">${k.itens
       .map((i) => {
         const opcional = i.situacao === "falta" && !i.obrigatorio;
@@ -356,7 +382,11 @@ export function editorial(ctx) {
             ["na", "não se aplica"],
           ],
           marca,
-        )}</select></li>`;
+        )}</select>${
+          marca === "na" && i.obrigatorio
+            ? `<input class="ed-exc" data-exc="${i.id}" value="${esc(i.justificativa)}" placeholder="Justificativa da exceção" aria-label="Justificativa: ${esc(i.nome)}">`
+            : ""
+        }</li>`;
       })
       .join("")}</ul>${o.criado || o.id ? parar(e) : ""}</details>`;
   }
@@ -368,6 +398,11 @@ export function editorial(ctx) {
     dlg
       .querySelectorAll("[data-mat]")
       .forEach((s) => (s.onchange = () => gravar({ materiais: { ...(o.materiais || {}), [s.dataset.mat]: s.value } }, "Salvo")));
+    dlg
+      .querySelectorAll("[data-exc]")
+      .forEach(
+        (s) => (s.onchange = () => gravar({ excecoes: { ...(o.excecoes || {}), [s.dataset.exc]: s.value.trim() } }, "Salvo")),
+      );
     ligarParar(async (para, extra) => {
       const m = mudarEtapa(o, "pauta", etapaDaPauta(o), { para, agora: new Date(), ...extra });
       if (m.erro) return toast(m.erro);
@@ -388,7 +423,7 @@ export function editorial(ctx) {
       `<tr><td>${rotulo}</td><td class="n">${g.n}</td><td>${g.amostra_suficiente ? valor(g.mediana, e.indicador) : g.n ? "amostra insuficiente" : "indisponível"}</td></tr>`;
     return `<article class="card item ed-exp"><div><span class="tag ${e.status === "em andamento" ? "good" : e.status === "aguardando avaliação" ? "warn" : ""}">${esc(e.status)}</span><span class="tag">${e.inicio ? `${dia(e.inicio)} a ${dia(e.fim)}` : "sem período"}</span></div><h3>${esc(e.titulo)}</h3>${e.hipotese ? `<p><b>Hipótese:</b> ${esc(e.hipotese)}</p>` : '<p class="muted">Hipótese ainda não escrita.</p>'}${
       e.posts.length
-        ? `<div class="small muted">${e.posts.length} post(s) associado(s), ${r.medidos} com número em D+7 · ${esc(nome)}, mediana a partir de 5</div><div class="scroll" tabindex="0" role="region" aria-label="Números do experimento"><table><thead><tr><th>Distribuição</th><th class="n">Posts medidos</th><th>Mediana</th></tr></thead><tbody>${grupo("Orgânico", r.organico)}${grupo("Impulsionado ou pago", r.pago_ou_misto)}${grupo("Sem classificação", r.sem_classificacao)}</tbody></table></div>`
+        ? `<div class="small muted">${e.posts.length} post(s) associado(s), ${r.medidos} com número em D+7 · ${esc(nome)}, mediana a partir de 5${r.conflitos ? ` · ${r.conflitos} linha(s) de fora por identificação em conflito` : ""}</div><div class="scroll" tabindex="0" role="region" aria-label="Números do experimento"><table><thead><tr><th>Distribuição</th><th class="n">Posts medidos</th><th>Mediana</th></tr></thead><tbody>${grupo("Orgânico", r.organico)}${grupo("Pago", r.pago)}${grupo("Misto", r.misto)}${grupo("Desconhecido", r.desconhecido)}</tbody></table></div>`
         : '<div class="small muted">Nenhum post associado: sem números para mostrar.</div>'
     }${e.resultado ? `<p><b>Resultado observado:</b> ${esc(e.resultado)}</p>` : ""}${e.limitacoes ? `<p class="muted"><b>Limitações:</b> ${esc(e.limitacoes)}</p>` : ""}${e.decisao ? `<p><b>Decisão:</b> ${esc(e.decisao)}</p>` : ""}<div class="acts"><button class="mini" data-a="edexp" data-id="${esc(e.id)}">Editar</button></div></article>`;
   }
@@ -506,6 +541,14 @@ export function editorial(ctx) {
   }
 
   /** Cliques das telas editoriais. Devolve `true` quando o clique era daqui. */
+  /** Só leitura: o painel não muda o que foi agendado fora dele. */
+  function dialogoExterno(id) {
+    const x = externos().find((i) => i.zernio_id === id);
+    if (!x) return;
+    open(
+      `<h2>Agendamento externo</h2><p><b>${esc(x.trecho || "Sem texto")}</b></p><div class="rows"><div><div class="t">Data e horário: ${br(x.data)} às ${esc(x.hora)}</div></div><div><div class="t">Origem: Zernio, feito fora do painel</div></div><div><div class="t">Identificador: ${esc(x.zernio_id)}</div></div></div><p class="small muted">Nada é criado nem alterado a partir deste registro.</p><div class="acts"><button type="button" data-x>Fechar</button></div>`,
+    );
+  }
   function clique(a, c, id) {
     if (a === "edano") {
       ano = Number(id);
@@ -518,6 +561,7 @@ export function editorial(ctx) {
       if (c === "rascunhos") ctx.edit(c, id);
       else if (c === "experimentos") dialogoExperimento(id.split("#")[0]);
       else if (c === "projeto5k") ctx.ir5k();
+      else if (c === "zernio") dialogoExterno(id);
       else dialogoIdeia(c, id);
     } else return false;
     return true;

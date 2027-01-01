@@ -8,6 +8,9 @@ import {
   etapaDaPauta,
   filtrarItens,
   itensDoCalendario,
+  lerAgendados,
+  linhasDoExperimento,
+  semPostNoPainel,
   lerConfigEditorial,
   lerExperimentos,
   mudarEtapa,
@@ -111,18 +114,26 @@ describe("materiais", () => {
   it("mostra o que falta e não dá por completa uma entrega com pendência", () => {
     const c = checklist(pauta("a", { categoria: "artigo", devto: "", materiais: { capa: "ok" } }));
     expect(c.completa).toBe(false);
-    expect(c.faltam.map((f) => f.id)).toEqual(["versao_en", "fontes", "revisao_tecnica", "revisao_editorial"]);
+    expect(c.faltam.map((f) => f.id)).toEqual([
+      "versao_en",
+      "alt",
+      "visual_interno",
+      "fontes",
+      "revisao_tecnica",
+      "revisao_editorial",
+    ]);
   });
   it("não aceita marcação manual para o que dá para conferir no texto", () => {
     const c = checklist(pauta("a", { linkedin: "Falta [inserir o número]", materiais: { versao_pt: "ok" } }));
     expect(c.itens.find((i) => i.id === "versao_pt")!.situacao).toBe("falta");
   });
-  it("“não se aplica” libera o item", () => {
+  it("“não se aplica” libera o item obrigatório com justificativa", () => {
     const c = checklist(
       pauta("a", {
         categoria: "projeto",
         primeiro_comentario: "",
         materiais: { capa: "na", primeiro_comentario: "na", revisao_editorial: "ok" },
+        excecoes: { capa: "post só de texto", primeiro_comentario: "sem link" },
       }),
     );
     expect(c.completa).toBe(true);
@@ -265,7 +276,7 @@ describe("experimentos", () => {
     expect(pouco.organico).toEqual({ n: 4, amostra_suficiente: false, mediana: null });
     const basta = resultadoDoExperimento(e!, posts, linhas, hist(7), "d7", AGORA);
     expect(basta.organico).toEqual({ n: 6, amostra_suficiente: true, mediana: 102.5 });
-    expect(basta.pago_ou_misto.n).toBe(1);
+    expect([basta.pago.n, basta.misto.n, basta.desconhecido.n]).toEqual([0, 1, 0]);
   });
 });
 
@@ -290,5 +301,76 @@ describe("compatibilidade e volta atrás", () => {
       const p = ok(mudarEtapa(pauta("a"), "pauta", "producao", { para, motivo: "m", agora: AGORA }));
       expect(antigos).toContain({ ...pauta("a"), ...p }.status);
     }
+  });
+});
+
+describe("identidade das métricas dos experimentos", () => {
+  const exp = { id: "e", posts: ["a", "b"] } as unknown as Parameters<typeof linhasDoExperimento>[0];
+  const a = pauta("a", { zernio_id: "criado-a" });
+  const b = pauta("b", { zernio_id: "criado-b" });
+  const ids = (m: Record<string, unknown>[]) => linhasDoExperimento(exp, [a, b], m).linhas.map((l) => l.id);
+  it("liga pelo id do post criado, e não pelo id do analytics", () => {
+    expect(ids([{ id: "1", zernio_id: "analytics-1", zernio_post_id: "criado-a" }])).toEqual(["1"]);
+    expect(ids([{ id: "2", zernio_id: "criado-a", zernio_post_id: "outro" }])).toEqual([]);
+    expect(ids([{ id: "3", zernio_id: "criado-b" }])).toEqual(["3"]);
+  });
+  it("deixa de fora e conta o que se contradiz ou se repete", () => {
+    const r = linhasDoExperimento(exp, [a, b], [{ id: "1", rascunho_id: "a", zernio_post_id: "criado-b" }]);
+    expect(r).toEqual({ linhas: [], conflitos: 1 });
+    const dupla = [
+      { id: "1", rascunho_id: "a" },
+      { id: "2", zernio_post_id: "criado-a" },
+    ];
+    expect(linhasDoExperimento(exp, [a, b], dupla)).toEqual({ linhas: [], conflitos: 2 });
+  });
+  it("não mistura dois posts do mesmo dia", () => {
+    const m = [
+      { id: "1", data: "2027-01-04", zernio_id: "an-1", zernio_post_id: "criado-a" },
+      { id: "2", data: "2027-01-04", zernio_id: "an-2", zernio_post_id: "criado-b" },
+      { id: "3", data: "2027-01-04" },
+    ];
+    expect(ids(m)).toEqual(["1", "2"]);
+  });
+});
+
+describe("agendamentos feitos fora do painel", () => {
+  const sp = () => ["2027-01-09", "12:30"];
+  const post = (id: string, extra: Record<string, unknown> = {}) => ({
+    _id: id,
+    status: "scheduled",
+    content: "Aviso\nresto",
+    platforms: [{ platform: "linkedin", scheduledFor: "2027-01-09T15:30:00Z" }],
+    ...extra,
+  });
+  it("mostra só o que não tem post no painel, sem criar nada", () => {
+    const lidos = lerAgendados(
+      [post("x"), post("y"), post("z", { externalId: "chave" }), post("w", { status: "published" })],
+      sp,
+    );
+    const rascunhos = [pauta("a", { zernio_id: "y" }), pauta("b", { zernio_chave: "chave" })];
+    const fora = semPostNoPainel(lidos, rascunhos, "2027-01-01");
+    expect(fora).toEqual([{ zernio_id: "x", externalId: "", data: "2027-01-09", hora: "12:30", trecho: "Aviso" }]);
+    const itens = itensDoCalendario({ rascunhos: [], ideias: [], experimentos: [], externos: fora });
+    expect(itens).toMatchObject([{ natureza: "externo", etapa: "agendada", real: "zernio", hora: "12:30" }]);
+    expect(rascunhos).toHaveLength(2);
+  });
+});
+
+describe("materiais da aprovação", () => {
+  const ids = (r: Record<string, unknown>) => checklist(r).faltam.map((f) => f.id);
+  const marcas: Record<string, string> = { versao_pt: "ok", revisao_tecnica: "ok", revisao_editorial: "ok" };
+  const aula = { ...pauta("m", { categoria: "mini-aula" }), materiais: marcas };
+  it("aceita GIF ou diagrama e cobra a descrição", () => {
+    expect(ids(aula)).toEqual(["alt", "didatico"]);
+    expect(ids({ ...aula, materiais: { ...aula.materiais, gif: "ok", alt: "ok" } })).toEqual([]);
+  });
+  it("só dispensa obrigatório com justificativa", () => {
+    const m = { ...aula.materiais, didatico: "na", alt: "na" };
+    expect(ids({ ...aula, materiais: m })).toEqual(["alt", "didatico"]);
+    expect(ids({ ...aula, materiais: m, excecoes: { didatico: "sem imagem", alt: "sem imagem" } })).toEqual([]);
+  });
+  it("cobra imagem nos dois idiomas quando há versão em inglês e não cobra o que já estava agendado", () => {
+    expect(ids({ ...aula, devto: "English text" })).toContain("imagem_idiomas");
+    expect(checklist({ ...aula, status: "agendado", materiais: undefined })).toMatchObject({ avaliado: false, faltam: [] });
   });
 });

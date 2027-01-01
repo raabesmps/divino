@@ -3885,6 +3885,13 @@ button.send:hover {
 .cchip.ed-chip {
   border-style: dashed;
 }
+.cchip.ed-externo {
+  border-style: dashed;
+}
+.ed-exc {
+  grid-column: 1 / -1;
+  width: 100%;
+}
 .cchip.ed-marco,
 .cchip.ed-experimento {
   border-left: 4px solid var(--ed-terracota);

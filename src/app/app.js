@@ -47,6 +47,8 @@ import {
   POR_PAGINA,
   seguidoresParaGravar,
   LEITURAS_DE_SERIE,
+  LEITURA_DE_AGENDADOS,
+  lerAgendados,
   DIAS_DE_SERIE,
   MAX_POR_SINCRONIA,
   coletarSerie,
@@ -5214,7 +5216,7 @@ function render() {
 const ZCONTA = CONFIG.zernioConta;
 const ZOK = POR_CALL_TOOL;
 const ABA = newId();
-const ZLEITURA = ["posts_get_post", "accounts_get_account_health", ...LEITURAS_DE_SERIE];
+const ZLEITURA = ["posts_get_post", LEITURA_DE_AGENDADOS, "accounts_get_account_health", ...LEITURAS_DE_SERIE];
 const ZS = { busy: false, err: "", msg: "", auto: false };
 const zRaw = (p) => {
   while (p && typeof p === "object" && !Array.isArray(p) && Object.keys(p).length === 1 && "result" in p) p = p.result;
@@ -5571,6 +5573,24 @@ async function zReconsultar(id) {
     render();
   }
 }
+/** Só leitura: o que está agendado no Zernio, para o calendário mostrar o que foi feito fora do painel. */
+async function zAgendados() {
+  const antes = get("config", "zernio_agendados") || {};
+  try {
+    const { posts, cortado } = await coletarPaginas((page) =>
+      zRun(LEITURA_DE_AGENDADOS, { status: "scheduled", limit: 50, page }),
+    );
+    await save("config", "zernio_agendados", {
+      quando: new Date().toISOString(),
+      itens: lerAgendados(posts, sp),
+      erro: cortado ? "a lista veio cortada." : "",
+    });
+  } catch (e) {
+    const erro = zErr(e);
+    zLog("Agendados não conferidos: " + erro);
+    await save("config", "zernio_agendados", { ...antes, erro });
+  }
+}
 async function zSync(manual) {
   if (ZS.busy) return;
   if (!mcp || !db || loaded.size < COLS.length) {
@@ -5591,6 +5611,7 @@ async function zSync(manual) {
     saude.seguidores = await zFollowers(contas);
     leuSeguidores = true;
     const historico = await zHistorico();
+    await zAgendados();
     const semConferir = await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)), r.retidos);
     const ressalvas = [
       r.falhou && `${r.falhou} não salvo(s)`,

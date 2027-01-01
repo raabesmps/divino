@@ -66,6 +66,7 @@ O painel usa a API v1. Pela documentação do Zernio, o endereço `https://mcp.z
 | `posts_update_post` | `updatePost`, por `call_operation` |
 | `posts_delete_post` | `delete_post` |
 | `posts_get_post` | `get_post` |
+| `posts_list_posts` (só leitura, agendados) | `list_posts` |
 | `call_tool` | `call_operation` |
 
 Diferenças que a migração precisa tratar:

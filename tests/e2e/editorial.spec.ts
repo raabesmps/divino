@@ -32,6 +32,18 @@ test("semana e mês continuam, com as pautas planejadas marcadas", async ({ page
   await expect(page.locator(".cgrid.mes .cchip.ed-marco")).toContainText("Meta do mês");
 });
 
+test("agendamento feito fora aparece só para leitura", async ({ page }) => {
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await vista(page, "Produção");
+  const linha = page.locator(".deliv", { hasText: "Aviso agendado direto no Zernio" });
+  await expect(linha).toContainText("Origem: Zernio");
+  await vista(page, "Calendário");
+  await page.getByRole("group", { name: "Período" }).getByRole("button", { name: "Mês" }).click();
+  await page.locator(".cchip.ed-externo").click();
+  await expect(dialogo(page)).toContainText("Nada é criado nem alterado");
+  await expect(dialogo(page).getByRole("button", { name: "Salvar" })).toHaveCount(0);
+});
+
 test("ideia do banco vira rascunho uma vez só, levando pilar, data e horário", async ({ page }) => {
   await page.goto("/#radar");
   await page.getByRole("button", { name: /Banco de ideias/ }).click();

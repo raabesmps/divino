@@ -1661,3 +1661,24 @@ em andamento	in progress
 Orgânico	Organic
 Recuperar	Restore
 Números do experimento	Experiment numbers
+Agendamentos externos	External schedules
+Feitos direto no Zernio, sem post no painel. Nada é criado nem alterado a partir deles.	Made directly in Zernio, with no post in the dashboard. Nothing is created or changed from them.
+Aviso agendado direto no Zernio	Notice scheduled directly in Zernio
+Origem: Zernio · id demo-externo-#	Source: Zernio · id demo-externo-#
+Misto	Mixed
+Desconhecido	Unknown
+Texto alternativo ou descrição acessível	Alt text or accessible description
+GIF ou diagrama didático	GIF or teaching diagram
+Imagens ou diagramas internos	Inner images or diagrams
+Imagens com texto no idioma de cada versão	Images with text in each version's language
+Justificativa da exceção	Reason for the exception
+Justificativa: {}	Reason: {}
+Agendamento externo	External schedule
+Agendamento externo:	External schedule:
+Agendamento externo: {}	External schedule: {}
+#:# Aviso agendado direto no Zernio	#:# Notice scheduled directly in Zernio
+Data e horário: #/#/# às #:#	Date and time: #/#/# at #:#
+Origem: Zernio, feito fora do painel	Source: Zernio, made outside the dashboard
+Identificador: demo-externo-#	Identifier: demo-externo-#
+Nada é criado nem alterado a partir deste registro.	Nothing is created or changed from this record.
+Este post já estava agendado ou publicado: os materiais não são cobrados depois.	This post was already scheduled or published: materials are not checked afterwards.

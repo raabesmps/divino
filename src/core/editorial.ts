@@ -7,6 +7,7 @@ import { diasEntre, ehData, ehHora, somarDias } from "./datas";
 import { comparar, estatistica, indicadores, type Corte, type Historico, type ItemComparado, type Situacao } from "./historico";
 import { metaDoMes, type Projeto } from "./projeto5k";
 import { normalizar } from "./texto";
+import { digitos, rascunhosDoPost } from "./zernio";
 
 type Obj = Record<string, any>;
 
@@ -137,7 +138,10 @@ export const MATERIAIS = [
   ["gif", "GIF"],
   ["diagramas", "Diagramas"],
   ["imagens", "Imagens internas"],
-  ["alt", "Texto alternativo"],
+  ["alt", "Texto alternativo ou descrição acessível"],
+  ["didatico", "GIF ou diagrama didático"],
+  ["visual_interno", "Imagens ou diagramas internos"],
+  ["imagem_idiomas", "Imagens com texto no idioma de cada versão"],
   ["fontes", "Fontes"],
   ["links_artigos", "Links dos artigos"],
   ["primeiro_comentario", "Primeiro comentário"],
@@ -148,11 +152,17 @@ export const MATERIAIS = [
 export type Material = (typeof MATERIAIS)[number][0];
 
 export const OBRIGATORIOS: Record<string, Material[]> = {
-  "mini-aula": ["versao_pt", "diagramas", "revisao_tecnica", "revisao_editorial"],
-  artigo: ["versao_pt", "versao_en", "capa", "fontes", "revisao_tecnica", "revisao_editorial"],
+  "mini-aula": ["versao_pt", "didatico", "alt", "revisao_tecnica", "revisao_editorial"],
+  artigo: ["versao_pt", "versao_en", "capa", "visual_interno", "alt", "fontes", "revisao_tecnica", "revisao_editorial"],
   novidade: ["versao_pt", "fontes", "revisao_editorial"],
   projeto: ["versao_pt", "capa", "primeiro_comentario", "revisao_editorial"],
   espontânea: ["versao_pt"],
+};
+
+/** Itens que se cumprem com qualquer um dos dois. */
+const QUALQUER_UM: Partial<Record<Material, Material[]>> = {
+  didatico: ["gif", "diagramas"],
+  visual_interno: ["imagens", "diagramas"],
 };
 
 const LACUNA = /\[\s*(conta aqui|tell it here|inserir|preencher|completar|insert\b|add\b|link\b|N\])[^\]\n]*\]?/i;
@@ -173,18 +183,33 @@ export interface ItemDeMaterial {
   obrigatorio: boolean;
   situacao: "ok" | "na" | "falta";
   automatico: boolean;
+  justificativa: string;
 }
 
+/**
+ * O que falta para a entrega. “Não se aplica” num item obrigatório só vale com justificativa. Post
+ * que já estava agendado ou publicado e nunca teve marcação não é cobrado depois.
+ */
 export function checklist(r: Obj, obrigatorios: Record<string, Material[]> = OBRIGATORIOS) {
   const exigidos = new Set<Material>(obrigatorios[r.categoria] ?? ["versao_pt"]);
+  // conteúdo em duas línguas: a imagem com texto também precisa das duas
+  if (pronto(r.devto)) exigidos.add("imagem_idiomas");
   const marcas: Obj = r.materiais ?? {};
-  const itens: ItemDeMaterial[] = MATERIAIS.map(([id, nome]) => {
+  const excecoes: Obj = r.excecoes ?? {};
+  const avaliado = !(["agendado", "publicado"].includes(r.status) && !Object.keys(marcas).length);
+  const feito = (id: Material): boolean => {
     const auto = VISIVEL[id];
-    const situacao = marcas[id] === "na" ? "na" : (auto ? auto(r) : marcas[id] === "ok") ? "ok" : "falta";
-    return { id, nome, obrigatorio: exigidos.has(id), situacao, automatico: !!auto };
+    return auto ? auto(r) : marcas[id] === "ok" || !!QUALQUER_UM[id]?.some((x) => marcas[x] === "ok");
+  };
+  const itens: ItemDeMaterial[] = MATERIAIS.map(([id, nome]) => {
+    const obrigatorio = exigidos.has(id);
+    const justificativa = String(excecoes[id] ?? "").trim();
+    const dispensado = marcas[id] === "na" && (!obrigatorio || !!justificativa);
+    const situacao = dispensado ? "na" : marcas[id] !== "na" && feito(id) ? "ok" : "falta";
+    return { id, nome, obrigatorio, situacao, automatico: !!VISIVEL[id], justificativa };
   });
-  const faltam = itens.filter((i) => i.obrigatorio && i.situacao === "falta");
-  return { itens, faltam, completa: faltam.length === 0 };
+  const faltam = avaliado ? itens.filter((i) => i.obrigatorio && i.situacao === "falta") : [];
+  return { itens, faltam, completa: faltam.length === 0, avaliado };
 }
 
 /* ---------- configuração ---------- */
@@ -284,8 +309,42 @@ export function revisarPlano(salvo: Obj | null | undefined, mes: string, tema: s
   };
 }
 
+/* ---------- agendamentos feitos fora do painel ---------- */
+export interface Externo {
+  zernio_id: string;
+  /** Chave que o painel manda ao agendar; serve para reconhecer o que é dele. */
+  externalId: string;
+  data: string;
+  hora: string;
+  trecho: string;
+}
+
+/** Os agendados do LinkedIn lidos do Zernio, só com o necessário para identificar. */
+export function lerAgendados(posts: Obj[], emSaoPaulo: (iso: string) => string[]): Externo[] {
+  return posts.flatMap((p) => {
+    const linkedin = (p.platforms ?? []).find((x: Obj) => x.platform === "linkedin");
+    if (p.status !== "scheduled" || !p._id || !linkedin) return [];
+    const [data = "", hora = ""] = emSaoPaulo(linkedin.scheduledFor || p.scheduledFor);
+    const trecho = String(p.content ?? "")
+      .trim()
+      .split("\n")[0]!
+      .slice(0, 70);
+    return ehData(data) ? [{ zernio_id: String(p._id), externalId: String(p.externalId ?? ""), data, hora, trecho }] : [];
+  });
+}
+
+/** O que está agendado e não tem post no painel. Nada é criado a partir disto. */
+export const semPostNoPainel = (itens: Externo[], rascunhos: Obj[], hoje: string) =>
+  itens.filter(
+    (x) =>
+      x.data >= hoje &&
+      !rascunhos.some(
+        (r) => r.zernio_id === x.zernio_id || (!!x.externalId && (r.zernio_chave === x.externalId || r.id === x.externalId)),
+      ),
+  );
+
 /* ---------- calendário ---------- */
-export type Natureza = "pauta" | "ideia" | "experimento" | "marco";
+export type Natureza = "pauta" | "ideia" | "experimento" | "marco" | "externo";
 export interface ItemDoCalendario {
   natureza: Natureza;
   data: string;
@@ -318,6 +377,7 @@ export interface FontesDoCalendario {
   ideias: Obj[];
   experimentos: Experimento[];
   projeto?: Projeto | null;
+  externos?: Externo[];
 }
 
 /** Tudo que tem data, em ordem. Duas coisas no mesmo dia e hora continuam sendo duas. */
@@ -363,6 +423,20 @@ export function itensDoCalendario(f: FontesDoCalendario): ItemDoCalendario[] {
       experimentos: i.experimento ? [i.experimento] : [],
     });
   }
+  for (const x of f.externos ?? [])
+    por({
+      natureza: "externo",
+      data: x.data,
+      hora: x.hora,
+      titulo: x.trecho || "Sem texto",
+      id: x.zernio_id,
+      colecao: "zernio",
+      etapa: "agendada",
+      real: "zernio",
+      pilar: "",
+      canais: ["linkedin"],
+      experimentos: [],
+    });
   const marco = (data: string, titulo: string, id: string, natureza: Natureza = "marco") =>
     por({
       natureza,
@@ -614,11 +688,36 @@ export function validarExperimento(d: Obj, hoje: string): string[] {
   return erros;
 }
 
-/** As linhas de métricas dos posts associados: pelo rascunho de origem ou pelo id do Zernio. */
+/**
+ * As linhas de métricas dos posts associados. Vale o `rascunho_id`; sem ele, o id do post criado no
+ * Zernio (`zernio_post_id`, e o `zernio_id` só quando a linha não traz o outro) ou o número do
+ * LinkedIn, como na coleta. Na dúvida a linha fica de fora e é contada como conflito.
+ */
 export function linhasDoExperimento(e: Experimento, rascunhos: Obj[], metricas: Obj[]) {
   const ids = new Set(e.posts);
-  const zernio = new Set(rascunhos.filter((r) => ids.has(r.id) && r.zernio_id).map((r) => r.zernio_id));
-  return metricas.filter((m) => ids.has(m.rascunho_id) || (m.zernio_id && zernio.has(m.zernio_id)));
+  const porDono = new Map<string, Obj[]>();
+  let conflitos = 0;
+  for (const m of metricas) {
+    const candidatos = rascunhosDoPost(
+      { externo: m.zernio_id ?? "", zernio: m.zernio_post_id ?? "", urn: "", url: m.url ?? "", numeros: digitos(m.url) },
+      rascunhos,
+    );
+    let dono: string = m.rascunho_id ?? "";
+    let duvida: boolean;
+    if (dono) {
+      const r = rascunhos.find((x) => x.id === dono);
+      duvida = candidatos.some((x) => x.id !== dono) || !!(r?.zernio_id && m.zernio_post_id && r.zernio_id !== m.zernio_post_id);
+    } else {
+      duvida = candidatos.length > 1;
+      dono = candidatos[0]?.id ?? "";
+    }
+    if (duvida) {
+      if (ids.has(dono) || candidatos.some((x) => ids.has(x.id))) conflitos++;
+    } else if (ids.has(dono)) porDono.set(dono, [...(porDono.get(dono) ?? []), m]);
+  }
+  const linhas: Obj[] = [];
+  for (const l of porDono.values()) l.length === 1 ? linhas.push(l[0]!) : (conflitos += l.length);
+  return { linhas, conflitos };
 }
 
 export function indicadorDe(i: ItemComparado, indicador: string): number | null {
@@ -639,7 +738,7 @@ export function resultadoDoExperimento(
   corte: Corte,
   agora: Date,
 ) {
-  const linhas = linhasDoExperimento(e, rascunhos, metricas);
+  const { linhas, conflitos } = linhasDoExperimento(e, rascunhos, metricas);
   const { itens } = comparar(linhas, historicos, corte, {}, agora);
   const medidos = itens.filter((i) => indicadorDe(i, e.indicador) !== null);
   const grupo = (ds: string[]) =>
@@ -649,10 +748,12 @@ export function resultadoDoExperimento(
   return {
     associados: e.posts.length,
     publicados: linhas.length,
+    conflitos,
     medidos: medidos.length,
     situacoes,
     organico: grupo(["organico"]),
-    pago_ou_misto: grupo(["pago", "misto"]),
-    sem_classificacao: grupo(["desconhecido"]),
+    pago: grupo(["pago"]),
+    misto: grupo(["misto"]),
+    desconhecido: grupo(["desconhecido"]),
   };
 }
