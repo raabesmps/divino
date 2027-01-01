@@ -164,11 +164,7 @@ export function telaHistorico({ linhas, historicos, F, coleta, agora, sel, uniq,
     "h_dist",
     "Distribuição",
     Object.values(DISTRIBUICAO).map((d) => d[1]),
-  )}${sel(
-    "h_ordem",
-    "Ordenar por",
-    ORDENS.map((o) => o[1]),
-  )}<button data-a="hresumo">Baixar resumo</button></div>
+  )}<select data-f="h_ordem" aria-label="Ordenar por">${ORDENS.map(([k, n]) => `<option value="${n}"${k === ordem ? " selected" : ""}>Ordenar por: ${n}</option>`).join("")}</select><button data-a="hresumo">Baixar resumo</button></div>
   <div class="note">${c.medidos} de ${c.elegiveis} post(s) elegível(is) têm número em ${nomeCorte}. D+1 é o total do dia seguinte à publicação, não 24 horas exatas. Envios não vêm do Zernio.</div>
   ${F.h_post ? detalhe(F.h_post) : ""}
   <div class="card scroll" tabindex="0" role="region" aria-label="Posts na mesma idade"><h2>Posts em ${nomeCorte}</h2>${
