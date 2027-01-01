@@ -64,6 +64,7 @@ import {
 import { plugar } from "divino:extra";
 import { tela5k } from "./projeto5k";
 import { estrategia } from "./estrategia";
+import { importacao } from "./importacao";
 import { editorial } from "./editorial";
 import { resumoDaTela, telaHistorico } from "./historico";
 const $ = (s, r = document) => r.querySelector(s);
@@ -107,6 +108,9 @@ const COLS = [
   "avaliacoes",
   "recomendacoes",
   "perfil",
+  "importacoes",
+  "importados",
+  "conflitos",
 ];
 const D = Object.fromEntries(COLS.map((c) => [c, []]));
 let db = null,
@@ -3771,7 +3775,9 @@ const RTABS = [
   ["esp", "Espontâneas", (x) => false],
   ["notas", "Minhas notas", (x) => false],
   ["banco", "Banco de ideias", (x) => false],
+  ["importacao", "Importação", (x) => false],
 ];
+const SEM_FILTRO = ["esp", "notas", "banco", "importacao"];
 const espList = () =>
   D.rascunhos
     .filter((r) => isOpt(r) && (!r.dia_sugerido || r.dia_sugerido >= today()))
@@ -3816,24 +3822,24 @@ function radarPage() {
   return (
     head(
       "Radar",
-      (old && !["esp", "notas", "banco"].includes(cur[0])
+      (old && !SEM_FILTRO.includes(cur[0])
         ? `<button data-a="antigos" aria-pressed="${!!F.old}">${F.old ? "Esconder" : "Ver"} antigos (${old})</button>`
         : "") +
-        (["esp", "notas", "banco"].includes(cur[0]) ? "" : sel("status", "Status", ["novo", "salvo", "usado", "descartado"])) +
+        (SEM_FILTRO.includes(cur[0]) ? "" : sel("status", "Status", ["novo", "salvo", "usado", "descartado"])) +
         limpa("status", "tipo") +
         (cur[0] === "ideias" ? sel("tipo", "Tipo", ["mercado", "repertorio", "humor"]) : "") +
         (cur[0] === "notas"
           ? `<button data-a="add" data-c="notas">+ Nota</button>`
-          : cur[0] === "esp" || cur[0] === "banco"
+          : SEM_FILTRO.includes(cur[0])
             ? ""
             : cur[0] === "tech"
               ? `<button data-a="add" data-c="topicos">+ Tópico</button>`
               : `<button data-a="add" data-c="ideias">+ Ideia</button>`),
     ) +
-    `<div class="seg rtabs" role="group" aria-label="Assunto do radar">${RTABS.map(([k, l, f]) => `<button type="button" data-a="radar" data-id="${k}" aria-pressed="${cur[0] === k}">${l} <small>${k === "banco" ? ed.quantasNoBanco() : k === "esp" ? espList().length : k === "notas" ? D.notas.filter(match).length : all.filter(f).length}</small></button>`).join("")}</div>` +
+    `<div class="seg rtabs" role="group" aria-label="Assunto do radar">${RTABS.map(([k, l, f]) => `<button type="button" data-a="radar" data-id="${k}" aria-pressed="${cur[0] === k}">${l} <small>${k === "importacao" ? imp.quantos() : k === "banco" ? ed.quantasNoBanco() : k === "esp" ? espList().length : k === "notas" ? D.notas.filter(match).length : all.filter(f).length}</small></button>`).join("")}</div>` +
     (cur[0] === "quentes"
       ? `<p class="muted small">Só o que foi publicado nos últimos ${HOT} dias, do mais novo pro mais antigo.</p>`
-      : old && !F.old && !["esp", "notas", "banco"].includes(cur[0])
+      : old && !F.old && !SEM_FILTRO.includes(cur[0])
         ? '<p class="muted small">Novidades com mais de duas semanas saem daqui sozinhas. Nada é apagado, e o que você salvou continua.</p>'
         : "") +
     (cur[0] === "notas"
@@ -3848,9 +3854,11 @@ function radarPage() {
         ? espBody()
         : cur[0] === "banco"
           ? ed.banco()
-          : items.length
-            ? `<div class="grid">${items.map((x) => card[x._c](x)).join("")}</div>`
-            : empty(none))
+          : cur[0] === "importacao"
+            ? imp.tela()
+            : items.length
+              ? `<div class="grid">${items.map((x) => card[x._c](x)).join("")}</div>`
+              : empty(none))
   );
 }
 const dropped = (x) => x.meu_status === "não quero";
@@ -4747,6 +4755,7 @@ const ed = editorial({
     render();
   },
 });
+const imp = importacao({ D, esc, br, get, save, ask, toast, render: () => render(), today });
 const est = estrategia({
   D,
   esc,
@@ -6092,7 +6101,7 @@ document.addEventListener("click", async (e) => {
   e.preventDefault();
   const { a, c, id } = el.dataset,
     x = c && D[c] ? get(c, id) : null;
-  if (ed.clique(a, c, id) || est.clique(a, id)) return;
+  if (ed.clique(a, c, id) || imp.clique(a, id) || est.clique(a, id)) return;
   if (a === "edir") {
     PC.v = "semana";
     PC.a = id;

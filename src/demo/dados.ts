@@ -618,3 +618,35 @@ dados.experimentos = [
     posts: ["r1", "r2"],
   },
 ];
+
+dados.importacoes = [
+  {
+    id: "exemplo",
+    quando: d(-4),
+    origem: "agente",
+    commit: "abc1234",
+    novos: 5,
+    repetidos: 12,
+    atualizados: 1,
+    invalidos: 0,
+  },
+];
+dados.conflitos = [
+  {
+    id: "muse-exemplo",
+    doc_id: "muse-exemplo",
+    colecao: "topicos",
+    arquivo: "pautas/exemplo.json",
+    status: "aberto",
+    campos: [{ campo: "resumo", painel: "Texto de exemplo no painel.", github: "Texto de exemplo corrigido." }],
+  },
+];
+(dados.topicos ??= []).push({
+  id: "muse-exemplo",
+  categoria: "Muse · novidade",
+  status: "novo",
+  titulo: "Pauta de exemplo com mudança no GitHub",
+  resumo: "Texto de exemplo no painel.",
+  criado: d(-4),
+  semana: d(-4),
+});

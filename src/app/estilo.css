@@ -4028,3 +4028,15 @@ button.send:hover {
 .e5 td .p5k-nd {
   font-size: inherit;
 }
+pre.imp {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16em;
+  overflow: auto;
+}
+.e5nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}

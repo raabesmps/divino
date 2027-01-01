@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pauta do Muse, contrato 2.0 (referência do Divino)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contrato",
+    "id",
+    "criado_em",
+    "categoria",
+    "subtipo",
+    "dia_sugerido",
+    "titulo",
+    "linkedin",
+    "fontes",
+    "validacao",
+    "status"
+  ],
+  "properties": {
+    "contrato": { "const": "2.0" },
+    "id": { "type": "string", "minLength": 1 },
+    "criado_em": { "type": "string", "format": "date-time" },
+    "categoria": { "enum": ["novidade", "mini-aula", "artigo", "projeto", "espontânea"] },
+    "subtipo": { "type": ["string", "null"] },
+    "dia_sugerido": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "titulo": { "type": "string", "minLength": 1 },
+    "linkedin": { "type": "string", "minLength": 1 },
+    "fontes": { "type": "array", "items": { "type": "string", "pattern": "^https://" } },
+    "validacao": { "type": ["string", "null"] },
+    "status": { "enum": ["aguardando_aprovacao", "aprovada", "rejeitada", "publicada"] },
+    "semana_editorial": { "type": ["string", "null"] },
+    "pilar": { "type": ["string", "null"] },
+    "serie": { "type": ["string", "null"] },
+    "formato": { "type": ["string", "null"] },
+    "objetivo": { "type": ["string", "null"] },
+    "prioridade": { "enum": ["alta", "média", "baixa", null] },
+    "horario_sugerido": { "type": ["string", "null"], "pattern": "^\\d{2}:\\d{2}$" },
+    "idioma": { "type": ["string", "null"] },
+    "canal": { "type": ["string", "null"] },
+    "experimento": { "type": ["string", "null"] },
+    "revisao": { "type": "integer", "minimum": 1 },
+    "artigos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["canal", "arquivo"],
+        "properties": { "canal": { "enum": ["medium", "devto"] }, "arquivo": { "type": "string", "pattern": "\\.md$" } }
+      }
+    },
+    "materiais": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nome", "tipo"],
+        "properties": {
+          "nome": { "type": "string", "minLength": 1 },
+          "tipo": { "enum": ["capa", "gif", "diagrama", "imagem", "video", "documento"] },
+          "idioma": { "type": "string" },
+          "versao": { "type": "integer", "minimum": 1 },
+          "arquivo": { "type": "string" },
+          "alt": { "type": "string" },
+          "bytes": { "type": "integer", "minimum": 0, "maximum": 10485760 }
+        }
+      }
+    }
+  }
+}

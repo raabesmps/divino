@@ -6,8 +6,8 @@ O que já tem prova e o que ainda não tem. Atualizado em 30/12/2026.
 
 | Pergunta | Como é medido | Estado |
 | --- | --- | --- |
-| As regras funcionam? | `npm test` | 238 testes passando |
-| A tela abre sem erro, nas duas línguas, no computador e no celular? | `npm run test:tela` | 56 testes passando |
+| As regras funcionam? | `npm test` | 254 testes passando |
+| A tela abre sem erro, nas duas línguas, no computador e no celular? | `npm run test:tela` | 58 testes passando |
 | A Muricy entende os pedidos? | `npm run avaliar`, 24 casos | **Ainda não rodou contra um modelo** |
 | Quanto cada agente trabalha por semana? | Início e fim de cada execução, em [`tempo.ts`](../src/core/tempo.ts) | Medindo desde 30/12/2026 |
 | Quanto custa por mês? | Tokens por execução | **Sem medição.** O piloto falhou em 30/12/2026: a tarefa agendada não tem acesso à contagem de tokens |
