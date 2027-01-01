@@ -88,7 +88,7 @@ What each one reads, writes and decides alone is in the [agent profiles](docs/en
 
 | Question | Status |
 | --- | --- |
-| Do the rules work? | Yes: 129 tests |
+| Do the rules work? | Yes: 137 tests |
 | Does the interface work in both languages, on desktop and mobile? | Yes: 27 browser tests |
 | Does Muricy understand requests? | **I don't know yet.** The 24 cases are ready but have not run against a model |
 | How much does each agent work per week? | Measured: runs and minutes, by the platform's clock |

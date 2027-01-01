@@ -4,6 +4,7 @@ import {
   casarPost,
   chavePost,
   planejar,
+  rascunhosDoPost,
   possivelRepeticao,
   coletarPaginas,
   comPrazo,
@@ -308,5 +309,64 @@ describe("R04: origem dos seguidores", () => {
   });
   it("não regrava o que já é do Zernio", () => {
     expect(gravar({ data: dia, total: 20, fonte: "zernio", manual: 20 })).toEqual([]);
+  });
+});
+
+describe("R03: chave final de armazenamento", () => {
+  const plano = (a: object, b: object) =>
+    planejar(
+      [
+        { id: identidade(a), dia },
+        { id: identidade(b), dia },
+      ],
+      [],
+      [],
+      true,
+    );
+  it("normalizações diferentes que dão a mesma chave retêm os dois", () => {
+    const planos = plano({ _id: "a/b" }, { _id: "a.b" });
+    expect(planos[0]!.chave).toBe(planos[1]!.chave);
+    expect(planos.every((p) => p.conflito)).toBe(true);
+  });
+  it("id do Zernio de um igual ao número do LinkedIn de outro retém os dois", () => {
+    expect(plano({ _id: POST }, { _id: "e2", platformPostUrl: url(POST) }).every((p) => p.conflito)).toBe(true);
+  });
+  it("post novo não toma a chave da linha que outro vai atualizar", () => {
+    const planos = planejar(
+      [
+        { id: identidade({ _id: "e1" }), dia },
+        { id: identidade({ _id: "x" }), dia },
+      ],
+      [{ id: "zx", zernio_id: "e1" }],
+      [],
+      true,
+    );
+    expect(planos.every((p) => p.conflito)).toBe(true);
+  });
+});
+
+describe("R03: URNs do LinkedIn", () => {
+  const tipo = (t: string, n: string) => `https://www.linkedin.com/feed/update/urn:li:${t}:${n}`;
+  const linha = (extra: object) => casar([{ id: "a", zernio_id: "externo-1", ...extra }]);
+  it("share diferente é conflito, mesmo com a linha achada pelo id do Zernio", () => {
+    expect(linha({ url: url(OUTRO) }).conflito).toBeTruthy();
+    expect(linha({ urn: `urn:li:share:${OUTRO}` }).conflito).toBeTruthy();
+    expect(casar([], [{ id: "r", zernio_id: "zernio-1", url_publicado: url(OUTRO) }]).conflito).toBeTruthy();
+  });
+  it("share e activity com números diferentes podem ser o mesmo post", () => {
+    expect(linha({ url: tipo("activity", OUTRO) }).conflito).toBeUndefined();
+    expect(linha({ url: `https://www.linkedin.com/posts/x_y-activity-${OUTRO}-abcd` }).m?.id).toBe("a");
+  });
+  it("lê o endereço escapado e o formato de /posts/", () => {
+    expect(linha({ url: `https://www.linkedin.com/feed/update/urn%3Ali%3Ashare%3A${OUTRO}` }).conflito).toBeTruthy();
+    expect(linha({ url: `https://www.linkedin.com/posts/x_y-share-${OUTRO}-abcd` }).conflito).toBeTruthy();
+  });
+  it("o próprio post com dois números do mesmo tipo é conflito", () => {
+    const torto = identidade({ _id: "e", platformPostUrl: url(POST) }, { platformPostId: `urn:li:share:${OUTRO}` });
+    expect(casarPost(torto, dia, [], [], 1).conflito).toBeTruthy();
+  });
+  it("num conflito, os rascunhos envolvidos são conhecidos", () => {
+    const rs = [{ id: "r1", zernio_id: "zernio-1" }, { id: "r2", url_publicado: url(POST) }, { id: "r3" }];
+    expect(rascunhosDoPost(id, rs).map((r) => r.id)).toEqual(["r1", "r2"]);
   });
 });

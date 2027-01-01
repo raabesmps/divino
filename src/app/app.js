@@ -30,6 +30,7 @@ import {
   ehMiniAula,
   aplicarMedidas,
   planejar,
+  rascunhosDoPost,
   possivelRepeticao,
   coletarPaginas,
   comPrazo,
@@ -5170,7 +5171,8 @@ async function zApply(posts, listaCompleta) {
     falhou = 0,
     semNumeros = 0,
     semId = 0;
-  const conferir = [];
+  const conferir = [],
+    retidos = new Set();
   const meus = posts
     .filter((p) => {
       const conta = zPlat(p).accountId;
@@ -5188,6 +5190,7 @@ async function zApply(posts, listaCompleta) {
       continue;
     }
     if (conflito) {
+      for (const x of rascunhosDoPost(id, D.rascunhos)) retidos.add(x.id);
       conferir.push(`${br(dia).slice(0, 5)}: ${conflito}`);
       continue;
     }
@@ -5251,7 +5254,7 @@ async function zApply(posts, listaCompleta) {
     } else falhou++;
     await nap();
   }
-  return { novos, mudou, falhou, semNumeros, semId, conferir };
+  return { novos, mudou, falhou, semNumeros, semId, conferir, retidos };
 }
 async function zFollowers(accounts) {
   let now = accounts.find((x) => x._id === ZCONTA),
@@ -5319,9 +5322,11 @@ function zLog(msg) {
   if (!D.execucoes.some((x) => x.agente === "Zernio" && x.quando === today() && x.resumo === resumo))
     logRun("zernio", "Zernio", "erro", resumo);
 }
-async function zChecks(listed) {
+async function zChecks(listed, retidos) {
   let falhas = 0;
-  for (const r of D.rascunhos.filter((r) => r.zernio_id && r.status === "agendado" && passed(r) && !listed.has(r.zernio_id))) {
+  for (const r of D.rascunhos.filter(
+    (r) => r.zernio_id && r.status === "agendado" && passed(r) && !listed.has(r.zernio_id) && !retidos.has(r.id),
+  )) {
     try {
       const p = (await zRun("posts_get_post", { post_id: r.zernio_id })).post;
       if (!p) continue;
@@ -5361,7 +5366,7 @@ async function zSync(manual) {
     const r = await zApply(posts, !cortado);
     saude.seguidores = await zFollowers(contas);
     leuSeguidores = true;
-    const semConferir = await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)));
+    const semConferir = await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)), r.retidos);
     const ressalvas = [
       r.falhou && `${r.falhou} não salvo(s)`,
       r.semNumeros && `${r.semNumeros} ainda sem números`,

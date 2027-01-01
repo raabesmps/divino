@@ -6,7 +6,7 @@ What is proven and what is not. Updated on 30 December 2026.
 
 | Question | How it is measured | Status |
 | --- | --- | --- |
-| Do the rules work? | `npm test` | 129 tests passing |
+| Do the rules work? | `npm test` | 137 tests passing |
 | Does the interface open without errors, in both languages, on desktop and mobile? | `npm run test:tela` | 27 tests passing |
 | Does Muricy understand requests? | `npm run avaliar`, 24 cases | **Not yet run against a model** |
 | How much does each agent work per week? | Start and end of each run, in [`tempo.ts`](../../src/core/tempo.ts) | Measuring since 30 December 2026 |

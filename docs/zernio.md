@@ -19,7 +19,9 @@ Na dúvida, a coleta não grava o post e avisa para conferir à mão:
 
 - mais de um rascunho ou mais de uma linha candidata;
 - ids que se contradizem;
-- dois posts disputando o mesmo registro.
+- dois posts disputando o mesmo registro;
+- endereços do LinkedIn do mesmo tipo (share, activity ou ugcPost) com números diferentes;
+- duas chaves de gravação iguais.
 
 Post sem `_id`, `latePostId` e número do LinkedIn não é salvo. A ligação pela data só vale com a lista completa, um post e uma linha sem vínculo no dia. Se sobrar uma linha sem vínculo no dia, a linha nova ganha a marca "conferir".
 
@@ -29,7 +31,7 @@ Post sem `_id`, `latePostId` e número do LinkedIn não é salvo. A ligação pe
 |---|---|
 | campo ausente | nada muda |
 | em branco, lista, objeto ou negativo | nada muda; se não era vazio, fica anotado como suspeito |
-| zero com o post sincronizado | substitui o número anterior (menos impressões e alcance, que só crescem) |
+| zero com o post sincronizado | substitui o número anterior. Em impressões e alcance, que podem diminuir por retenção ou revisão da plataforma, só a ida direta a zero é tratada como suspeita |
 | zero sem confirmação sobre número maior | mantém o número e anota o campo em `zernio_suspeito` |
 | zero de post não sincronizado em campo vazio | não é gravado e fica anotado |
 

@@ -65,6 +65,30 @@ export const chavePost = (id: Identidade) => {
 
 const semVinculo = (m: Obj) => !m.zernio_id && !m.zernio_post_id && !digitos(m.url).length;
 
+/** Números do LinkedIn separados por tipo: share, activity e ugcPost têm numeração própria. */
+function urns(...textos: unknown[]) {
+  const porTipo = new Map<string, Set<string>>();
+  for (const t of textos)
+    for (const [, tipo, n] of String(t || "").matchAll(/(share|activity|ugcpost)(?:%3a|[:_-])(\d{15,})/gi)) {
+      const k = tipo!.toLowerCase();
+      porTipo.set(k, (porTipo.get(k) || new Set()).add(n!));
+    }
+  return porTipo;
+}
+
+/** Há, no mesmo tipo, dois lados sem nenhum número em comum? Tipos diferentes não se contradizem. */
+const urnsDivergem = (a: Map<string, Set<string>>, b: Map<string, Set<string>>) =>
+  [...a].some(([tipo, numeros]) => b.has(tipo) && ![...numeros].some((n) => b.get(tipo)!.has(n)));
+
+/** Rascunhos que podem ser deste post. Num conflito, nenhum deles é gravado. */
+export const rascunhosDoPost = (id: Identidade, rascunhos: Obj[]) => {
+  // sem `latePostId`, o `_id` é o único que pode ser o do post criado
+  const criado = id.zernio || id.externo;
+  return rascunhos.filter(
+    (r) => (criado && r.zernio_id === criado) || digitos(r.url_publicado).some((n) => id.numeros.includes(n)),
+  );
+};
+
 /**
  * Liga um post do Zernio ao rascunho e à linha de métricas. Na dúvida não liga: com mais de um
  * candidato, ou com ids que se contradizem, devolve `conflito` para alguém conferir.
@@ -77,10 +101,8 @@ export function casarPost(
   postsNoDia: number,
   listaCompleta = true,
 ): { m?: Obj; r?: Obj; conflito?: string } {
-  // sem `latePostId`, o `_id` é o único que pode ser o do post criado
-  const criado = id.zernio || id.externo;
   const mesmoNumero = (url: unknown) => digitos(url).some((n) => id.numeros.includes(n));
-  const rs = rascunhos.filter((r) => (criado && r.zernio_id === criado) || mesmoNumero(r.url_publicado));
+  const rs = rascunhosDoPost(id, rascunhos);
   if (rs.length > 1) return { conflito: "mais de um rascunho para o mesmo post" };
   const r = rs[0];
   let ms = metricas.filter(
@@ -99,6 +121,14 @@ export function casarPost(
       (id.zernio && m.zernio_post_id && m.zernio_post_id !== id.zernio))
   )
     return { r, conflito: "a linha já pertence a outro id do Zernio" };
+  // vale mesmo quando o candidato veio por um id do Zernio
+  const doPost = urns(id.url, id.urn);
+  if (
+    urnsDivergem(urns(id.url), urns(id.urn)) ||
+    (m && urnsDivergem(doPost, urns(m.url, m.urn))) ||
+    (r && urnsDivergem(doPost, urns(r.url_publicado)))
+  )
+    return { r, conflito: "os endereços do LinkedIn se contradizem" };
   return { m, r };
 }
 
@@ -123,16 +153,15 @@ export function planejar(
     chave: chavePost(id),
     ...(chavePost(id) ? casarPost(id, dia, metricas, rascunhos, porDia.get(dia) || 1, listaCompleta) : {}),
   }));
-  const linhas = conta(planos.map((p) => p.m?.id));
+  // chave final: a linha que seria atualizada ou o documento que seria criado
+  const destino = (p: Plano) => p.m?.id || p.chave;
+  const linhas = conta(planos.map(destino));
   const textos = conta(planos.map((p) => p.r?.id));
   return planos.map((p, i) => {
     const { id } = posts[i]!;
     if (!p.chave || p.conflito) return p;
-    const repetido =
-      id.numeros.some((n) => porNumero.get(n)! > 1) ||
-      porCriado.get(id.zernio)! > 1 ||
-      linhas.get(p.m?.id)! > 1 ||
-      textos.get(p.r?.id)! > 1;
+    if (linhas.get(destino(p))! > 1) return { chave: p.chave, conflito: "dois posts disputam a mesma chave" };
+    const repetido = id.numeros.some((n) => porNumero.get(n)! > 1) || porCriado.get(id.zernio)! > 1 || textos.get(p.r?.id)! > 1;
     if (repetido) return { chave: p.chave, conflito: "dois posts disputam o mesmo registro" };
     if (!p.m && metricas.some((m) => m.id === p.chave))
       return { chave: p.chave, conflito: "já existe uma linha com esta chave e outros ids" };
@@ -164,8 +193,11 @@ export const foiMedido = (analytics: Obj, sincronia?: string) => {
   return i !== null && (i > 0 || sincronia === "synced");
 };
 
-/** Totais que só crescem: um zero depois de um número maior é resposta incompleta. */
-const ACUMULADOS = ["impressoes", "alcance"];
+/**
+ * Podem diminuir (retenção e revisões da plataforma), e a queda é aceita. Só a ida direta a zero é
+ * tratada como suspeita, mesmo com o post sincronizado.
+ */
+const ZERO_SUSPEITO = ["impressoes", "alcance"];
 
 /**
  * Aplica os números sobre a linha atual. Ausente não é gravado. Zero confirmado (post sincronizado)
@@ -187,7 +219,7 @@ export function aplicarMedidas(atual: Obj, analytics: Obj, sincronia?: string) {
     }
     const temMaior = Number(linha[campo]) > 0;
     const semValor = linha[campo] === "" || linha[campo] == null;
-    if (v === 0 && ((temMaior && (!confirmado || ACUMULADOS.includes(campo))) || (semValor && incompleto))) {
+    if (v === 0 && ((temMaior && (!confirmado || ZERO_SUSPEITO.includes(campo))) || (semValor && incompleto))) {
       suspeitos.push(campo);
       continue;
     }

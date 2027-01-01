@@ -4,11 +4,11 @@ The rules live in [`src/core/zernio.ts`](../../src/core/zernio.ts). The interfac
 
 ## Identifiers
 
-`zernio_id` on a metric row is the post id in Zernio analytics. `zernio_id` on a draft is the id of the post created in Zernio (`latePostId`), which the metric row stores as `zernio_post_id`. Each id is only compared with its own kind. With more than one candidate, contradicting ids or two posts claiming one record, nothing is saved and the post is listed for manual review. A post with no stable identifier is not saved. Matching by date needs a complete list.
+`zernio_id` on a metric row is the post id in Zernio analytics. `zernio_id` on a draft is the id of the post created in Zernio (`latePostId`), which the metric row stores as `zernio_post_id`. Each id is only compared with its own kind. With more than one candidate, contradicting ids or two posts claiming one record or storage key, or LinkedIn URNs of the same type that disagree, nothing is saved and the post is listed for manual review. A post with no stable identifier is not saved. Matching by date needs a complete list.
 
 ## Numbers
 
-Missing or malformed values never become zero. A zero replaces a number only when the post is synced, and never for impressions or reach. Any other suspicious value keeps the last number and is recorded in `zernio_suspeito`. A typed follower count confirmed by Zernio gets `fonte: "zernio"` and keeps the typed value.
+Missing or malformed values never become zero. A zero replaces a number only when the post is synced. Impressions and reach can go down (platform retention and revisions) and lower values are accepted; only a drop straight to zero is treated as suspicious for them. Any other suspicious value keeps the last number and is recorded in `zernio_suspeito`. A typed follower count confirmed by Zernio gets `fonte: "zernio"` and keeps the typed value.
 
 ## Connection health
 
