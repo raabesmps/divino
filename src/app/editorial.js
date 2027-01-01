@@ -344,56 +344,69 @@ export function editorial(ctx) {
   }
 
   /* ---------- dentro do editor do post ---------- */
-  /** Campos com `name` são salvos junto com o post; materiais e etapa parada gravam na hora. */
+  const MIDIAS = ["capa", "gif", "diagramas", "imagens", "didatico", "visual_interno", "imagem_idiomas"];
+  /** Um material: Pendente, Pronto ou Não se aplica. Marcar como pronto não é anexar o arquivo. */
+  function itemDeMaterial(o, i) {
+    const marca = (o.materiais || {})[i.id] || "";
+    const opcional = i.situacao === "falta" && !i.obrigatorio;
+    const [sinal, cor] = opcional ? ["·", ""] : SITUACAO_MATERIAL[i.situacao];
+    const escolhas = i.automatico
+      ? [
+          ["", i.situacao === "ok" ? "Pronto" : "Pendente"],
+          ["na", "Não se aplica"],
+        ]
+      : [
+          ["", "Pendente"],
+          ["ok", "Pronto"],
+          ["na", "Não se aplica"],
+        ];
+    const nota = i.automatico
+      ? "conferido no texto"
+      : MIDIAS.includes(i.id) && marca === "ok" && !o.zernio_midia?.length
+        ? "marcado por você, sem arquivo anexado aqui"
+        : "";
+    return `<li><span class="tag ${cor}" aria-hidden="true">${sinal}</span><label for="mat_${i.id}">${esc(i.nome)}${nota ? ` <small class="muted">${nota}</small>` : ""}</label><select id="mat_${i.id}" data-mat="${i.id}" aria-label="${esc(i.nome)}">${opcoes(escolhas, marca)}</select>${
+      marca === "na" && i.obrigatorio
+        ? `<input class="ed-exc" data-exc="${i.id}" value="${esc(i.justificativa)}" placeholder="Justificativa da exceção" aria-label="Justificativa: ${esc(i.nome)}">`
+        : ""
+    }</li>`;
+  }
+  const doPost = (o) => {
+    const k = checklist(o, config().obrigatorios);
+    const marcado = (i) => i.obrigatorio || !!(o.materiais || {})[i.id];
+    return { k, principais: k.itens.filter(marcado), outros: k.itens.filter((i) => !marcado(i)) };
+  };
+  /** O que a categoria pede, sempre à vista. */
+  function materiais(o) {
+    const { k, principais } = doPost(o);
+    if (!k.avaliado)
+      return '<p class="small muted">Este post já estava agendado ou publicado: os materiais não são cobrados depois.</p>';
+    const conta = k.completa
+      ? '<span class="tag good">tudo pronto</span>'
+      : `<span class="tag warn">faltam ${k.faltam.length}</span>`;
+    return `<p>${conta}</p><ul class="ed-mat">${principais.map((i) => itemDeMaterial(o, i)).join("")}</ul>`;
+  }
+  /** Configurações avançadas. Campos com `name` são salvos junto com o post. */
   function noPost(o) {
     const c = config();
     const e = etapaDaPauta(o);
-    const k = checklist(o, c.obrigatorios);
+    const { outros } = doPost(o);
     const emProducao = (ETAPAS_DA_PAUTA.includes(e) || e === "producao") && o.status === "rascunho";
-    return `<details class="ed-post"${ctx.aberto.post ? " open" : ""}><summary>Planejamento e materiais ${etapaTag(e)}${
-      e === "publicada" || !k.avaliado
-        ? ""
-        : k.completa
-          ? '<span class="tag good">completa</span>'
-          : `<span class="tag warn">faltam ${k.faltam.length}</span>`
-    }</summary><div class="form">${
+    const esp = o.categoria === "espontânea";
+    return `<details class="ed-post"${ctx.aberto.post ? " open" : ""}><summary>Configurações avançadas ${etapaTag(e)}</summary><div class="form">${
       emProducao
         ? `<label>Etapa<select name="etapa">${opcoes(
             ETAPAS_DA_PAUTA.map((x) => [x, nomeDaEtapa(x)]),
             e,
           )}</select></label>`
         : ""
-    }<label>Pilar<select name="pilar">${opcoes(c.pilares, o.pilar || "", "—")}</select></label><label>Série<input name="serie" list="eds" value="${esc(o.serie)}"></label><datalist id="eds">${c.series.map((s) => `<option value="${esc(s)}">`).join("")}</datalist><label>Horário planejado (hipótese)<input type="time" name="hora_planejada" value="${esc(o.hora_planejada)}"></label></div>
+    }<label>Pilar<select name="pilar">${opcoes(c.pilares, o.pilar || "", "—")}</select></label><label>Série<input name="serie" list="eds" value="${esc(o.serie)}"></label><datalist id="eds">${c.series.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>${
+      esp
+        ? `<label>Subtipo<select name="subtipo">${opcoes(ctx.SUB, o.subtipo || "", "—")}</select></label>`
+        : `<label>Episódio nº<input type="number" min="0" step="1" name="episodio" value="${esc(o.episodio)}"></label>`
+    }</div>
     ${o.adiado ? `<div class="note">Adiada: ${esc(o.adiado.motivo)}</div>` : ""}${o.cancelamento ? `<div class="note">Cancelada: ${esc(o.cancelamento.motivo)}</div>` : ""}
-    ${k.avaliado ? "" : '<p class="small muted">Este post já estava agendado ou publicado: os materiais não são cobrados depois.</p>'}
-    <ul class="ed-mat">${k.itens
-      .map((i) => {
-        const opcional = i.situacao === "falta" && !i.obrigatorio;
-        const [sinal, cor] = opcional ? ["·", ""] : SITUACAO_MATERIAL[i.situacao];
-        const marca = (o.materiais || {})[i.id] || "";
-        return `<li><span class="tag ${cor}" aria-hidden="true">${sinal}</span><label for="mat_${i.id}">${esc(i.nome)}${i.obrigatorio ? ' <small class="muted">obrigatório</small>' : ""}</label><select id="mat_${i.id}" data-mat="${i.id}" aria-label="${esc(i.nome)}">${opcoes(
-          [
-            [
-              "",
-              i.situacao === "ok" && i.automatico
-                ? "conferido no post"
-                : opcional
-                  ? "não marcado"
-                  : i.automatico
-                    ? "falta no post"
-                    : "falta",
-            ],
-            ...(i.automatico ? [] : [["ok", "pronto"]]),
-            ["na", "não se aplica"],
-          ],
-          marca,
-        )}</select>${
-          marca === "na" && i.obrigatorio
-            ? `<input class="ed-exc" data-exc="${i.id}" value="${esc(i.justificativa)}" placeholder="Justificativa da exceção" aria-label="Justificativa: ${esc(i.nome)}">`
-            : ""
-        }</li>`;
-      })
-      .join("")}</ul>${o.criado || o.id ? parar(e) : ""}</details>`;
+    ${outros.length ? `<h4>Outros materiais</h4><ul class="ed-mat">${outros.map((i) => itemDeMaterial(o, i)).join("")}</ul>` : ""}${o.criado || o.id ? parar(e) : ""}</details>`;
   }
   /** `gravar` salva o post que está aberto, com os campos já editados. */
   function ligarPost(o, gravar) {
@@ -579,6 +592,8 @@ export function editorial(ctx) {
     experimentos: telaExperimentos,
     extras,
     noPost,
+    materiais,
+    externos,
     ligarPost,
     clique,
     config,

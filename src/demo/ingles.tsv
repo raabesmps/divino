@@ -1943,3 +1943,79 @@ Nada foi gravado: {}	Nothing was written: {}
 O painel mudou depois da prévia. Confira a nova prévia.	The dashboard changed after the preview. Check the new preview.
 O texto mudou no painel depois. Atualizei a comparação; confira e decida de novo.	The text changed in the dashboard since then. I updated the comparison; check and decide again.
 Colisão de identificador: corrija o id na origem.	Identifier collision: fix the id at the source.
+Revisão	Review
+Preparação e agendamento	Prepare and schedule
+Etapas do post	Post steps
+Aceitar pauta	Accept topic
+Aprovar texto e continuar	Approve text and continue
+Preparar agendamento	Prepare scheduling
+Confirmar agendamento	Confirm scheduling
+Conferir publicação	Check publication
+Registrar métricas	Record metrics
+Agendado no Zernio	Scheduled in Zernio
+Agendado por fora	Scheduled elsewhere
+Aprovado, falta agendar	Approved, not scheduled yet
+Agendado direto no Zernio	Scheduled directly in Zernio
+Escolher a pauta	Choose the topic
+# opções de espontânea	# casual post options
+Editar a pauta	Edit the topic
+É planejamento: ainda não há texto pronto. Aceite para começar a escrever.	This is planning: there is no text yet. Accept it to start writing.
+Pauta sugerida. Aceite para revisar o texto.	Suggested topic. Accept it to review the text.
+Revise o texto e aprove. Aprovar não agenda nada.	Review the text and approve it. Approving schedules nothing.
+Texto aprovado. Confira data, horário e materiais, depois confirme o agendamento.	Text approved. Check date, time and materials, then confirm the schedule.
+Texto aprovado. Falta agendar.	Text approved. Scheduling is still pending.
+Descartado. Recupere para voltar a trabalhar nele.	Discarded. Restore it to keep working on it.
+Data planejada	Planned date
+Horário planejado	Planned time
+Prévia do texto	Text preview
+Materiais	Materials
+Mais opções	More options
+Aceitar e descartar as outras	Accept and discard the others
+Aprovar e descartar as outras	Approve and discard the others
+O texto fica guardado e dá para recuperar.	The text is kept and can be restored.
+Pauta aceita. Agora revise o texto.	Topic accepted. Now review the text.
+Texto aprovado! Agora confira o agendamento.	Text approved! Now check the scheduling.
+Confira data, horário e materiais.	Check date, time and materials.
+Horário do planejamento editorial.	Time from the editorial plan.
+Sim, já foi ao ar	Yes, it is live
+Enviar ao Zernio	Send to Zernio
+Enviar atualização ao Zernio	Send update to Zernio
+Arquivo anexado	Attached file
+Nenhum arquivo anexado: o post sai só com texto.	No file attached: the post goes out as text only.
+A mídia que já está no Zernio continua.	The media already in Zernio stays.
+Trocar imagem ou vídeo	Replace image or video
+Nada vai para o Zernio antes de você conferir o resumo e confirmar.	Nothing goes to Zernio before you check the summary and confirm.
+Configurações avançadas	Advanced settings
+Outros materiais	Other materials
+Pronto	Ready
+Pendente	Pending
+Não se aplica	Not applicable
+marcado por você, sem arquivo anexado aqui	marked by you, no file attached here
+conferido no texto	checked in the text
+tudo pronto	all ready
+sem data	no date
+Sem texto	No text
+Sem texto.	No text.
+mais # no Radar	# more in Radar
+Copiar texto da aba	Copy this tab's text
+Sem 1º comentário.	No first comment.
+Horário de São Paulo. Sugestão #: padrão, ainda sem dados suficientes das suas métricas. Sem 1º comentário.	São Paulo time. Suggestion #: default, not enough data from your metrics yet. No first comment.
+Horário de São Paulo. Sugestão #: {} Sem 1º comentário.	São Paulo time. Suggestion #: {} No first comment.
+Horário de São Paulo. Horário do planejamento editorial. Sem 1º comentário.	São Paulo time. Time from the editorial plan. No first comment.
+Texto aprovado! Agora confira o agendamento. Materiais pendentes: {}.	Text approved! Now check the scheduling. Pending materials: {}.
+{} · Medium · rascunho	{} · Medium · draft
+{} · dev.to · rascunho	{} · dev.to · draft
+{} · LinkedIn · aprovado	{} · LinkedIn · approved
+Confirmar	Confirm
+Quando: {} (São Paulo)	When: {} (São Paulo)
+Texto: # caracteres	Text: # characters
+Sem 1º comentário	No first comment
+Sem imagem ou vídeo	No image or video
+Materiais pendentes: {}	Pending materials: {}
+versão em inglês	English version
+capa	cover
+texto alternativo ou descrição acessível	alt text or accessible description
+imagens ou diagramas internos	inner images or diagrams
+fontes	sources
+revisão técnica	technical review
+revisão editorial	editorial review

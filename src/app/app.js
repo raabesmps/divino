@@ -29,6 +29,14 @@ import {
   digitos,
   ehMiniAula,
   rascunhoDaPauta,
+  PASSOS,
+  NOME_DA_ACAO,
+  opcaoAberta,
+  passoDaPauta,
+  acaoDaPauta,
+  situacaoDaPauta,
+  planoDaPauta,
+  camposDoAgendamento,
   aplicarMedidas,
   planejar,
   hojeNoFuso,
@@ -150,6 +158,7 @@ async function chooseOpt(id) {
   const r = get("rascunhos", id);
   if (!r) return;
   const sib = D.rascunhos.filter((q) => q.id !== id && isOpt(q) && q.dia_sugerido === r.dia_sugerido);
+  if (sib.length && !(await ask(impactoDasOutras(sib).join(" "), "Aceitar e descartar as outras"))) return;
   await patch("rascunhos", id, { escolhida: "sim" });
   for (const q of sib) await patch("rascunhos", q.id, { status: "descartado", descartada_por: id });
   draft(id);
@@ -159,6 +168,10 @@ async function chooseOpt(id) {
     toast("Voltou como estava");
   });
 }
+const impactoDasOutras = (sib) => [
+  `Aceitar esta pauta descarta ${sib.length === 1 ? "a outra opção" : `as outras ${sib.length} opções`} do mesmo dia: ${sib.map((q) => q.titulo || String(q.linkedin).slice(0, 40)).join("; ")}.`,
+  "O texto fica guardado e dá para recuperar.",
+];
 const expo = () => get("config", "experimento");
 function expLine() {
   const e = expo();
@@ -821,7 +834,7 @@ async function calendar(o) {
     return { ok: false, msg: calErr(e) };
   }
 }
-function draft(id, preset = {}, start = "linkedin") {
+function draft(id, preset = {}, start = "linkedin", { preparar = false, salvar = false } = {}) {
   const o = {
     categoria: "novidade",
     status: "rascunho",
@@ -852,7 +865,8 @@ function draft(id, preset = {}, start = "linkedin") {
   o.linkedin_original ??= o.linkedin;
   const key = id || newId();
   let cur = start,
-    calOn = true;
+    calOn = true,
+    preparando = preparar;
   const sig = () => assinaturaDaAprovacao(o);
   let approved = sig();
   const stored = () => save("rascunhos", key, { ...o, criado: o.criado || today(), editado: new Date().toISOString() });
@@ -924,10 +938,18 @@ function draft(id, preset = {}, start = "linkedin") {
     }
     return false;
   };
+  /** Traz a área de agendamento para a vista, sem ela ter que procurar. */
+  const mostrarAgendamento = () => {
+    const area = $(".sched", dlg);
+    area?.scrollIntoView({ block: "start" });
+    $('[name="agendar_data"]', dlg)?.focus({ preventScroll: true });
+  };
   function frame() {
     const st = o.status,
-      i = STATUS.indexOf(st),
-      sg = suggest(o.agendar_data || o.dia_sugerido || today());
+      passo = passoDaPauta(o),
+      sg = suggest(o.agendar_data || planoDaPauta(o, D.importados).dia || today()),
+      campos = camposDoAgendamento(o, D.importados, today(), sg.h),
+      plano = planoDaPauta(o, D.importados);
     const linked = o.evento_id && !o.evento_proprio;
     const warns = [];
     if (o.linkedin_agendado && st !== "agendado" && st !== "publicado")
@@ -936,60 +958,90 @@ function draft(id, preset = {}, start = "linkedin") {
       );
     if (o.evento_id && (st === "rascunho" || st === "descartado"))
       warns.push("O lembrete deste post continua na sua Google Agenda. Se ele não vale mais, apague por lá.");
+    const sugestao = campos.doPlano ? "Horário do planejamento editorial." : `Sugestão ${sg.h}: ${sg.why}.`;
     const sched =
-      st !== "aprovado"
+      st !== "aprovado" || !preparando
         ? ""
         : mcp
-          ? zPanel(o, sg, calOn)
-          : `<div class="sched"><h3>Quando vai ao ar?</h3><div class="row"><input type="date" name="agendar_data" aria-label="Data" min="${today()}" value="${esc(o.agendar_data || (o.dia_sugerido >= today() ? o.dia_sugerido : ""))}"><input type="time" name="agendar_hora" aria-label="Horário" value="${esc(o.agendar_hora || sg.h)}"><button class="gold" data-d="hora">Salvar horário e ${o.evento_id ? "mover" : "criar"} lembrete</button></div><div class="small muted">Sugestão ${sg.h}: ${sg.why}. ${linked ? "Este post está ligado a um compromisso que já existia na sua Agenda: só o horário dele muda. O texto não vai junto e os avisos continuam os de antes." : "O lembrete entra na sua Google Agenda, avisa 30 min antes e leva o texto junto."}</div>${o.evento_id ? '<div><button class="mini" data-d="desvincular">Desvincular lembrete</button></div>' : ""}<div class="row"><button data-d="li">1. Copiar texto</button><a class="btnlink" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">2. Abrir o LinkedIn</a><button class="primary" data-d="agendei">3. Já agendei lá</button></div><div class="small muted">No LinkedIn: “Começar publicação”, cole, toque no relógio e escolha o mesmo horário. O painel não publica por você.</div>${o.primeiro_comentario ? '<div class="row"><button data-d="comentario">4. Depois de publicado: copiar 1º comentário</button></div>' : ""}</div>`;
-    const zb = o.zernio_id
-      ? '<button class="gold" data-d="zconferir">Conferir no Zernio</button><button data-d="reabrir">Mudar horário ou texto</button><button data-d="zcancelar">Cancelar agendamento</button>'
-      : "";
-    const main = {
-      rascunho: '<button class="gold" data-d="aprovar">✓ Aprovar texto</button>',
-      aprovado:
-        (mcp ? `<button class="gold" data-d="zagendar">${o.zernio_id ? "Atualizar agendamento" : "Agendar post"}</button>` : "") +
-        '<button data-d="voltar">Voltar pra rascunho</button>',
-      agendado:
-        zb || '<button class="gold" data-d="publiquei">Já foi ao ar ✓</button><button data-d="reabrir">Mudar horário</button>',
-      publicado: '<button class="gold" data-d="metricas">Registrar métricas</button>',
-      descartado: '<button data-d="voltar">Recuperar</button>',
-    }[st];
-    open(`<h2>${id || o.criado ? "Seu post" : "Novo post"}</h2><div class="steps">${STATUS.map((x, n) => `<span class="${n < i ? "done" : n === i ? "now" : ""}">${n + 1}. ${x}</span>`).join("")}${st === "descartado" ? '<span class="now">descartado</span>' : ""}</div>
-  ${st === "agendado" ? `<div class="tag gold">Agendado ${o.zernio_id ? "no Zernio" : "por fora"} para ${esc(whenTxt(o))}. ${o.zernio_id ? "Pra mudar, use “Mudar horário ou texto”." : "Se editar o texto aqui, atualize lá também."}</div>` : ""}
+          ? zPanel(o, campos, sugestao, calOn)
+          : `<div class="sched"><h3>Quando vai ao ar?</h3><div class="row"><input type="date" name="agendar_data" aria-label="Data" min="${today()}" value="${esc(campos.data)}"><input type="time" name="agendar_hora" aria-label="Horário" value="${esc(campos.hora)}"><button type="button" data-d="hora">Salvar horário e ${o.evento_id ? "mover" : "criar"} lembrete</button></div><div class="small muted">${sugestao} ${linked ? "Este post está ligado a um compromisso que já existia na sua Agenda: só o horário dele muda. O texto não vai junto e os avisos continuam os de antes." : "O lembrete entra na sua Google Agenda, avisa 30 min antes e leva o texto junto."}</div>${o.evento_id ? '<div><button type="button" class="mini" data-d="desvincular">Desvincular lembrete</button></div>' : ""}<div class="row"><button type="button" data-d="li">1. Copiar texto</button><a class="btnlink" href="https://www.linkedin.com/feed/" target="_blank" rel="noopener">2. Abrir o LinkedIn</a></div><div class="small muted">No LinkedIn: “Começar publicação”, cole, toque no relógio e escolha o mesmo horário. Depois volte e confirme aqui. O painel não publica por você.</div><div id="zconf" aria-live="polite"></div></div>`;
+    const acao = acaoDaPauta(o, preparando);
+    const principal = `<button type="button" class="gold principal" data-d="${
+      {
+        aceitar: "aceitar",
+        aprovar: "aprovar",
+        preparar: "preparar",
+        confirmar: mcp ? "zagendar" : "agendei",
+        conferir: o.zernio_id ? "zconferir" : "publiquei",
+        metricas: "metricas",
+        recuperar: "voltar",
+      }[acao]
+    }">${NOME_DA_ACAO[acao]}</button>`;
+    const outras = [
+      st === "aprovado" ? '<button type="button" data-d="voltar">Voltar pra rascunho</button>' : "",
+      st === "agendado" ? '<button type="button" data-d="reabrir">Mudar horário ou texto</button>' : "",
+      o.zernio_id && st === "agendado" ? '<button type="button" data-d="zcancelar">Cancelar agendamento</button>' : "",
+      '<button type="button" data-d="copiar">Copiar texto da aba</button>',
+      '<button type="button" data-d="gpt">Levar pro GPT</button>',
+      ai ? '<button type="button" data-d="ia" id="ia">Reescrever com Claude</button>' : "",
+      st !== "descartado"
+        ? '<button type="button" class="danger" data-d="descartar">Descartar</button>'
+        : '<button type="button" class="danger" data-d="excluir">Excluir</button>',
+    ].join("");
+    const resumo = {
+      0: "Pauta sugerida. Aceite para revisar o texto.",
+      1: "Revise o texto e aprove. Aprovar não agenda nada.",
+      2: preparando
+        ? "Texto aprovado. Confira data, horário e materiais, depois confirme o agendamento."
+        : "Texto aprovado. Falta agendar.",
+      3: `Agendado ${o.zernio_id ? "no Zernio" : "por fora"} para ${whenTxt(o)}. ${o.zernio_id ? "Para mudar, use “Mudar horário ou texto”." : "Se editar o texto aqui, atualize lá também."}`,
+      4: "Publicado.",
+    }[passo];
+    const quando =
+      passo === 0 || passo === 1
+        ? `<label>Data planejada<input type="date" name="dia_sugerido" value="${esc(plano.dia)}"></label><label>Horário planejado<input type="time" name="hora_planejada" value="${esc(plano.hora)}"></label>`
+        : "";
+    const anexos = !mcp || passo < 1 || passo > 3 ? "" : zAnexos(o, passo === 3);
+    open(`<h2>${id || o.criado ? "Seu post" : "Novo post"}</h2><ol class="passos" aria-label="Etapas do post">${PASSOS.map((x, n) => `<li class="${n < passo ? "done" : n === passo ? "now" : ""}"${n === passo ? ' aria-current="step"' : ""}>${x}</li>`).join("")}</ol>
+  <p class="resumo">${esc(resumo || "Descartado. Recupere para voltar a trabalhar nele.")}</p>
   ${zWarns(o).join("")}
   ${warns.map((w) => `<div class="note">${esc(w)}</div>`).join("")}
-  <div class="form">${field(["titulo", "Título"], o.titulo)}${field(["categoria", "Categoria", CATS], o.categoria)}${field(["dia_sugerido", "Dia planejado", "date"], o.dia_sugerido)}${field(["episodio", "Episódio nº", "number"], o.episodio)}${field(["subtipo", "Subtipo", ["", ...SUB]], o.subtipo)}${st === "publicado" ? field(["url_publicado", "Link publicado (https)"], o.url_publicado) : ""}</div>
-  <div class="small muted" id="regra"></div>${ed.noPost(o)}<h3>Textos deste post</h3><div class="tabs" id="tb"></div><div id="gptbox" class="gptbox" hidden><p><b>Instrução copiada.</b> Cole no ChatGPT, copie a resposta inteira e cole aqui embaixo.</p><textarea id="gptin" rows="5" aria-label="Resposta do ChatGPT" placeholder="Cole aqui a resposta do ChatGPT"></textarea><div class="acts"><button type="button" class="gold" data-d="gptusar">Usar no rascunho</button><a class="btnlink" href="https://chatgpt.com/" target="_blank" rel="noopener">Abrir o ChatGPT</a></div></div><div class="split"><div id="ed"></div><aside class="preview"><div class="who"><img src="${AVATAR}" alt=""><div>{{donoCompleto}}<div class="small muted">prévia do texto</div></div></div><div id="pv"></div></aside></div>${sched}
-  <div class="acts dock">${main}<button class="primary" data-d="salvar">Salvar</button><button data-d="copiar">Copiar</button><button data-d="negrito" title="Selecione um trecho">𝗡𝗲𝗴𝗿𝗶𝘁𝗼</button><button data-d="gpt">Levar pro GPT</button>${ai ? '<button data-d="ia" id="ia">Reescrever com Claude</button>' : ""}${st !== "descartado" ? '<button class="danger" data-d="descartar">Descartar</button>' : '<button class="danger" data-d="excluir">Excluir</button>'}</div>`);
+  <div class="form">${field(["titulo", "Título"], o.titulo)}${field(["categoria", "Categoria", CATS], o.categoria)}${quando}${st === "publicado" ? field(["url_publicado", "Link publicado (https)"], o.url_publicado) : ""}</div>
+  <div class="textos"><div class="barra"><div class="tabs" id="tb"></div><button type="button" class="mini" data-d="negrito" title="Selecione um trecho">𝗡𝗲𝗴𝗿𝗶𝘁𝗼</button></div><div id="gptbox" class="gptbox" hidden><p><b>Instrução copiada.</b> Cole no ChatGPT, copie a resposta inteira e cole aqui embaixo.</p><textarea id="gptin" rows="5" aria-label="Resposta do ChatGPT" placeholder="Cole aqui a resposta do ChatGPT"></textarea><div class="acts"><button type="button" class="gold" data-d="gptusar">Usar no rascunho</button><a class="btnlink" href="https://chatgpt.com/" target="_blank" rel="noopener">Abrir o ChatGPT</a></div></div><div id="ed"></div><details class="more"><summary>Prévia do texto</summary><div class="preview"><div class="who"><img src="${AVATAR}" alt=""><div>{{donoCompleto}}<div class="small muted">prévia do texto</div></div></div><div id="pv"></div></div></details></div>
+  <section class="materiais" aria-label="Materiais"><h3>Materiais</h3>${anexos}<div id="mats">${ed.materiais(o)}</div></section>${sched}
+  <div id="avancado">${ed.noPost(o)}</div>
+  <details class="more outras"><summary>Mais opções</summary><div class="acts">${outras}</div></details>
+  <div class="acts dock">${principal}<button type="button" data-d="salvar">Salvar</button></div>`);
+    dlg.classList.add("wide");
     paint();
-    ed.ligarPost(o, (p, msg) => go(p, msg));
+    ligarEditorial();
     v("categoria").onchange = () => {
       keep();
       paint();
+      $("#mats", dlg).innerHTML = ed.materiais(o);
+      $("#avancado", dlg).innerHTML = ed.noPost(o);
+      ligarEditorial();
+      ligarBotoes();
     };
-    dlg.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => run(b.dataset.d, b)));
+    const ligarBotoes = () => dlg.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => run(b.dataset.d, b)));
+    ligarBotoes();
     if ($("#zcal", dlg)) $("#zcal", dlg).onchange = (e) => (calOn = e.target.checked);
     base = snap();
     dlg.dirty = () => !!$("#tb", dlg) && snap() !== base;
     dlg.persist = () => go({}, "Salvo");
   }
+  const ligarEditorial = () => ed.ligarPost(o, (p, msg) => go(p, msg));
+  /** Aparece aberto quando faz parte da publicação; senão fica a um toque. */
+  const comentario = (r, c) => {
+    const campo = `<label class="wide">Primeiro comentário (link do projeto ou da demo)<textarea name="primeiro_comentario" rows="2">${esc(r.primeiro_comentario)}</textarea></label>`;
+    return c === "projeto" || c === "artigo" || r.primeiro_comentario
+      ? campo
+      : `<details class="more wide"><summary>Primeiro comentário</summary>${campo}</details>`;
+  };
   function paint() {
     const c = v("categoria").value,
       chs = c === "artigo" ? ["linkedin", "medium", "devto"] : c === "projeto" ? ["linkedin", "medium"] : ["linkedin"];
     if (!chs.includes(cur)) cur = "linkedin";
-    {
-      const e_ = v("episodio")?.closest("label"),
-        s_ = v("subtipo")?.closest("label");
-      if (e_) e_.style.display = c === ESP ? "none" : "";
-      if (s_) s_.style.display = c === ESP ? "" : "none";
-    }
-    $("#regra").textContent = {
-      artigo: "Artigo: Medium e dev.to recebem o artigo; LinkedIn recebe só o texto do post.",
-      novidade: "Novidade: só LinkedIn.",
-      projeto: "Projeto: LinkedIn; Medium só se for uma novidade interessante.",
-      espontânea: "Espontânea: só LinkedIn, curta e sem série. Não precisa de imagem, link, hashtag nem chamada.",
-    }[c];
     $("#tb").innerHTML = chs
       .map((x) => {
         const n = gaps(o[x], x === "linkedin" ? o.primeiro_comentario : o[x + "_titulo"]).length;
@@ -997,7 +1049,7 @@ function draft(id, preset = {}, start = "linkedin") {
       })
       .join("");
     $("#ed").innerHTML =
-      `<div class="small" id="falta" aria-live="polite"></div><div class="form">${cur !== "linkedin" ? field([cur + "_titulo", "Título no " + (cur === "devto" ? "dev.to" : "Medium")], o[cur + "_titulo"]) : ""}${cur === "devto" ? field(["devto_tags", "Tags"], o.devto_tags) : ""}<label class="wide">Texto<textarea name="${cur}" rows="16">${esc(o[cur])}</textarea></label>${cur === "linkedin" ? `<label class="wide">Primeiro comentário (link do projeto ou da demo)<textarea name="primeiro_comentario" rows="2">${esc(o.primeiro_comentario)}</textarea></label>` : `${field([cur + "_data", "Dia de publicar neste canal", "date"], o[cur + "_data"] || o.dia_sugerido)}${field([cur + "_status", "Situação neste canal", CANAL], o[cur + "_status"] || "rascunho")}${field([cur + "_url", "Link publicado (https)"], o[cur + "_url"])}`}</div>${cur !== "linkedin" && o[cur + "_status"] !== "publicado" ? `<div class="acts">${o[cur + "_status"] === "cancelado" ? `<button type="button" class="mini" id="rv">Reativar ${cur === "devto" ? "dev.to" : "Medium"}</button><span class="small muted">Cancelado: não aparece no cronograma nem nas pendências. O texto continua aqui.</span>` : `<button type="button" class="mini" id="cn">Cancelar ${cur === "devto" ? "dev.to" : "Medium"}</button><span class="small muted">Só este canal. O LinkedIn não muda.</span>`}</div>` : ""}<div class="small muted" id="ct"></div>${cur === "linkedin" && /\[link[^\]\n]*medium[^\]\n]*\]/i.test(o.linkedin) ? `<div class="acts"><button type="button" class="mini" id="lm">Inserir link do Medium</button></div>` : ""}${cur === "linkedin" ? `<div class="acts">${c === ESP ? "" : `<button type="button" class="mini" id="num">Numerar como Episódio ${o.episodio || nextEp(key)}</button>`}<button type="button" class="mini" id="cpc">Copiar comentário</button></div>` : ""}`;
+      `<div class="small" id="falta" aria-live="polite"></div><div class="form">${cur !== "linkedin" ? field([cur + "_titulo", "Título no " + (cur === "devto" ? "dev.to" : "Medium")], o[cur + "_titulo"]) : ""}${cur === "devto" ? field(["devto_tags", "Tags"], o.devto_tags) : ""}<label class="wide">Texto<textarea name="${cur}" rows="16">${esc(o[cur])}</textarea></label>${cur === "linkedin" ? comentario(o, c) : `${field([cur + "_data", "Dia de publicar neste canal", "date"], o[cur + "_data"] || o.dia_sugerido)}${field([cur + "_status", "Situação neste canal", CANAL], o[cur + "_status"] || "rascunho")}${field([cur + "_url", "Link publicado (https)"], o[cur + "_url"])}`}</div>${cur !== "linkedin" && o[cur + "_status"] !== "publicado" ? `<div class="acts">${o[cur + "_status"] === "cancelado" ? `<button type="button" class="mini" id="rv">Reativar ${cur === "devto" ? "dev.to" : "Medium"}</button><span class="small muted">Cancelado: não aparece no cronograma nem nas pendências. O texto continua aqui.</span>` : `<button type="button" class="mini" id="cn">Cancelar ${cur === "devto" ? "dev.to" : "Medium"}</button><span class="small muted">Só este canal. O LinkedIn não muda.</span>`}</div>` : ""}<div class="small muted" id="ct"></div>${cur === "linkedin" && /\[link[^\]\n]*medium[^\]\n]*\]/i.test(o.linkedin) ? `<div class="acts"><button type="button" class="mini" id="lm">Inserir link do Medium</button></div>` : ""}${cur === "linkedin" ? `<div class="acts">${c === ESP ? "" : `<button type="button" class="mini" id="num">Numerar como Episódio ${o.episodio || nextEp(key)}</button>`}<button type="button" class="mini" id="cpc">Copiar comentário</button></div>` : ""}`;
     const chg = async (st, msg) => {
       keep();
       const el = v(cur + "_status");
@@ -1133,22 +1185,37 @@ function draft(id, preset = {}, start = "linkedin") {
       return toast("Texto no rascunho. Confira e salve.");
     }
     if (a === "salvar") return go({}, "Salvo");
+    if (a === "preparar") {
+      preparando = true;
+      await go({}, "Confira data, horário e materiais.");
+      return mostrarAgendamento();
+    }
+    if (a === "aceitar") {
+      const sib = D.rascunhos.filter((q) => q.id !== key && isOpt(q) && q.dia_sugerido === o.dia_sugerido);
+      if (sib.length && !(await zConfirm(impactoDasOutras(sib), "Aceitar e descartar as outras"))) return;
+      if (!(await go({ escolhida: "sim" }, "Pauta aceita. Agora revise o texto."))) return;
+      for (const q of sib) await patch("rascunhos", q.id, { status: "descartado", descartada_por: key });
+      return;
+    }
     if (a === "aprovar") {
       if (!o.linkedin.trim()) return toast("Escreva o texto do LinkedIn antes.");
       if (o.linkedin.length > 3000) return toast("O texto passou de 3.000 caracteres.");
       const g = gaps(o.linkedin, o.primeiro_comentario);
       if (g.length) return toast("Falta preencher no LinkedIn: " + g[0].slice(0, 50));
+      const sib =
+        isEsp(o) && o.dia_sugerido
+          ? D.rascunhos.filter((q) => q.id !== key && isOpt(q) && q.dia_sugerido === o.dia_sugerido)
+          : [];
+      if (sib.length && !(await zConfirm(impactoDasOutras(sib), "Aprovar e descartar as outras"))) return;
       approved = sig();
       o.linkedin_aprovado = o.linkedin;
       let extra = "";
-      if (isEsp(o) && o.dia_sugerido) {
-        const sib = D.rascunhos.filter((q) => q.id !== key && isOpt(q) && q.dia_sugerido === o.dia_sugerido);
-        sib.forEach((q) => patch("rascunhos", q.id, { status: "descartado", descartada_por: key }));
-        if (sib.length) extra = " As outras opções do dia foram descartadas.";
-      }
       const pend = ed.faltam(o);
       if (pend.length) extra += " Materiais pendentes: " + pend.map((f) => f.nome.toLowerCase()).join(", ") + ".";
-      return go({ status: "aprovado" }, "Aprovado! Agora escolha o horário." + extra);
+      preparando = true;
+      if (!(await go({ status: "aprovado" }, "Texto aprovado! Agora confira o agendamento." + extra))) return;
+      for (const q of sib) await patch("rascunhos", q.id, { status: "descartado", descartada_por: key });
+      return mostrarAgendamento();
     }
     if (a === "voltar") return go({ status: "rascunho" }, "Voltou pra rascunho");
     if (a === "reabrir") {
@@ -1159,11 +1226,14 @@ function draft(id, preset = {}, start = "linkedin") {
           : "Escolha o novo horário e atualize no LinkedIn.",
       );
     }
-    if (a === "publiquei")
+    if (a === "publiquei") {
+      if (!(await zConfirm([`Só confirme se o post já está no ar (${whenTxt(o) || "sem data anotada"}).`], "Sim, já foi ao ar")))
+        return;
       return go(
         { status: "publicado", publicado_em: o.agendar_data && o.agendar_data < today() ? o.agendar_data : today() },
         "Publicado! Depois registre as métricas.",
       );
+    }
     if (a === "descartar") {
       const saved = get("rascunhos", key),
         prev = saved && { ...saved };
@@ -1284,6 +1354,8 @@ function draft(id, preset = {}, start = "linkedin") {
     }
   }
   frame();
+  if (salvar) go({}, "Pauta aceita. Agora revise o texto.");
+  else if (preparando && o.status === "aprovado") mostrarAgendamento();
 }
 function shut() {
   dlg.dirty = null;
@@ -4522,22 +4594,73 @@ function week() {
     ok = days.filter((d) => postsOn(d).length).length;
   return `<div class="edhead"><div><b>${br(m).slice(0, 5)} a ${br(days[6]).slice(0, 5)}</b> <span class="muted small">${ok} de 7 dias com post</span></div><div class="seg" role="group" aria-label="Mudar de semana"><button type="button" data-a="edsem" data-id="-1" aria-label="Semana anterior">‹</button><button type="button" data-a="edsem" data-id="0">Hoje</button><button type="button" data-a="edsem" data-id="1" aria-label="Próxima semana">›</button></div></div><div class="week7">${days.map((d, i) => edDay(d, i, t)).join("")}</div>`;
 }
+const TOM = ["", "", "blue", "gold", "good"];
+/** Um cartão da semana: situação, horário, título e a próxima ação, que abre direto no passo certo. */
+const cartaoDaSemana = ({ situacao, tom = "", hora, titulo, attrs, botao }) =>
+  `<div class="edp"><div><span class="tag ${tom}">${esc(situacao)}</span>${hora ? ` <b>${esc(hora)}</b>` : ""}</div><a href="#" ${attrs}>${esc(titulo)}</a>${botao || ""}</div>`;
+function semanaPost(x) {
+  const passo = passoDaPauta(x),
+    acao = acaoDaPauta(x),
+    abre = `data-a="passo" data-id="${esc(x.id)}"`;
+  return cartaoDaSemana({
+    situacao: situacaoDaPauta(x),
+    tom: TOM[passo],
+    hora: x.agendar_hora || planoDaPauta(x, D.importados).hora,
+    titulo: x.titulo || String(x.linkedin || "Sem título").slice(0, 50),
+    attrs: abre,
+    botao: `<button type="button" class="mini" ${abre}>${NOME_DA_ACAO[acao]}</button>`,
+  });
+}
+function semanaRadar(x) {
+  const abre = `data-c="${x._c}" data-id="${esc(x.id)}"`;
+  return cartaoDaSemana({
+    situacao: x.muse_tipo === "planejamento" ? "Planejamento" : "Pauta",
+    hora: planoDaPauta(x, D.importados).hora,
+    titulo: x.titulo,
+    attrs: `data-a="verpauta" ${abre}`,
+    botao: `<button type="button" class="mini" data-a="aceitar" ${abre}>Aceitar pauta</button>`,
+  });
+}
 function edDay(d, i, t) {
   const p = postsOn(d),
     o = optsOn(d),
-    r = radarOn(d),
-    past = d < t;
-  return `<div class="day${d === t ? " hoje" : ""}${past ? " foi" : ""}${!p.length && !past && d >= DIARIO ? " vazio" : ""}"><div><b>${WD[i][0].toUpperCase() + WD[i].slice(1)}</b> <span class="muted small">${br(d).slice(0, 5)}${d === t ? ", hoje" : ""}</span></div>${past ? "" : edTema(i)}${p.map((x) => `<div class="edp"><a href="#" data-a="edit" data-c="rascunhos" data-id="${esc(x.id)}">${esc(x.titulo || String(x.linkedin || "Sem título").slice(0, 50))}</a><div><span class="tag ${x.status === "publicado" ? "good" : x.status === "agendado" ? "gold" : x.status === "aprovado" ? "blue" : ""}">${esc(x.status)}${x.agendar_hora && x.status !== "publicado" ? " · " + esc(x.agendar_hora) : ""}</span></div></div>`).join("")}${!past && o.length ? `<button class="mini gold" data-a="opcoes" data-id="${d}">Escolher entre ${o.length}</button>` : ""}${
-    !past && !p.length
-      ? r
-          .slice(0, 2)
-          .map(
-            (x) =>
-              `<div class="edp"><span class="muted small">Pauta do Radar</span><a href="#" data-a="edit" data-c="${x._c}" data-id="${esc(x.id)}">${esc(x.titulo)}</a></div>`,
-          )
-          .join("")
+    past = d < t,
+    r = past ? [] : radarOn(d),
+    ext = ed.externos().filter((x) => x.data === d);
+  const cheio = p.length || o.length || r.length || ext.length;
+  return `<div class="day${d === t ? " hoje" : ""}${past ? " foi" : ""}${!cheio && !past && d >= DIARIO ? " vazio" : ""}"><div><b>${WD[i][0].toUpperCase() + WD[i].slice(1)}</b> <span class="muted small">${br(d).slice(0, 5)}${d === t ? ", hoje" : ""}</span></div>${past ? "" : edTema(i)}${p.map(semanaPost).join("")}${ext
+    .map((x) =>
+      cartaoDaSemana({
+        situacao: "Agendado direto no Zernio",
+        tom: "gold",
+        hora: x.hora,
+        titulo: x.trecho || "Sem texto",
+        attrs: `data-a="edabrir" data-c="zernio" data-id="${esc(x.zernio_id)}"`,
+      }),
+    )
+    .join("")}${
+    !past && o.length
+      ? cartaoDaSemana({
+          situacao: "Pauta",
+          // com uma opção só, o horário dela já vale para o dia
+          hora: o.length === 1 ? planoDaPauta(o[0], D.importados).hora : "",
+          titulo: o.length === 1 ? o[0].titulo || "Espontânea" : `${o.length} opções de espontânea`,
+          attrs: `data-a="opcoes" data-id="${d}"`,
+          botao: `<button type="button" class="mini" data-a="opcoes" data-id="${d}">${o.length === 1 ? "Aceitar pauta" : "Escolher a pauta"}</button>`,
+        })
       : ""
-  }${!p.length && (past || (!o.length && !r.length)) ? `<span class="muted small">${past ? "Sem post" : "Nada ainda"}</span>` : ""}${!past && !p.length ? `<button class="mini" data-a="newday" data-c="${DIACAT[i]}" data-id="${d}">+ Escrever</button>` : ""}</div>`;
+  }${r.slice(0, 3).map(semanaRadar).join("")}${r.length > 3 ? `<a class="small" href="#radar">mais ${r.length - 3} no Radar</a>` : ""}${!cheio ? `<span class="muted small">${past ? "Sem post" : "Nada ainda"}</span>` : ""}${!past && !p.length && !ext.length ? `<button class="mini" data-a="newday" data-c="${DIACAT[i]}" data-id="${d}">+ Escrever</button>` : ""}</div>`;
+}
+/** Pauta do Radar vista antes de aceitar: nada é criado até ela confirmar. */
+function verPauta(c, id) {
+  const x = get(c, id);
+  if (!x) return;
+  const plano = planoDaPauta(x, D.importados),
+    r = rascunhoDaPauta(x, c, CATS),
+    planejamento = x.muse_tipo === "planejamento";
+  open(
+    `<h2>${esc(x.titulo)}</h2><ol class="passos" aria-label="Etapas do post">${PASSOS.map((p, n) => `<li class="${n ? "" : "now"}">${p}</li>`).join("")}</ol><p class="resumo">${planejamento ? "É planejamento: ainda não há texto pronto. Aceite para começar a escrever." : "Pauta sugerida. Aceite para revisar o texto."}</p><p><span class="tag blue">${esc(r.categoria)}</span> ${plano.dia ? esc(br(plano.dia).slice(0, 5)) : "sem data"}${plano.hora ? " às " + esc(plano.hora) : ""}</p><div class="preview"><div style="white-space:pre-line">${esc(r.linkedin) || "Sem texto."}</div></div><div class="acts dock"><button type="button" class="gold" data-a="aceitar" data-c="${c}" data-id="${esc(id)}">Aceitar pauta</button><button type="button" data-a="edit" data-c="${c}" data-id="${esc(id)}">Editar a pauta</button></div>`,
+  );
 }
 const edTema = (i) => {
   const v = ed.config().semana[i];
@@ -4730,6 +4853,7 @@ function hero() {
   return `<section class="hero ${noite ? "noite" : "dia"}"><img class="cena" src="${ARTE[noite ? "cenaD" : "cenaL"]}" alt="Rodolfo, o gato laranja, ${noite ? "dormindo" : "se espreguiçando"} na mesa de trabalho"><div class="txt"><h1>${g}, <em>{{dono}}</em></h1><p>${n ? `Hoje, ${WD[dow(t)]}, ${n === 1 ? "tem 1 coisa esperando" : "tem " + n + " coisas esperando"} você.` : `Hoje é ${WD[dow(t)]} e está tudo em dia.`}</p><p>${next ? `Próximo post: <b>${esc(next.titulo)}</b>, ${esc(whenTxt(next))}${next.status === "aprovado" ? " (ainda falta agendar no LinkedIn)" : ""}.` : "Nenhum post com horário marcado ainda."}</p></div></section>`;
 }
 const ed = editorial({
+  SUB,
   D,
   F: () => F,
   aberto: {},
@@ -5793,15 +5917,31 @@ function zWarns(o) {
     );
   return w;
 }
-function zPanel(o, sg, calOn) {
-  const media = o.zernio_midia || [],
-    date = o.agendar_data || (o.dia_sugerido >= today() ? o.dia_sugerido : "");
+function zAnexos(o, soLer) {
+  const media = o.zernio_midia || [];
+  const nomes = media
+    .map(
+      (f, i) =>
+        `<span class="tag good">${esc(f.nome)}${soLer ? "" : ` <button type="button" class="zrm" data-d="zrm" data-i="${i}" aria-label="Tirar ${esc(f.nome)}">✕</button>`}</span>`,
+    )
+    .join("");
+  const botoes = soLer
+    ? ""
+    : o.zernio_token
+      ? `<a class="btnlink" href="${esc(o.zernio_upload)}" target="_blank" rel="noopener">1. Abrir a página de envio</a><button type="button" data-d="zchegou">2. Já enviei o arquivo</button>`
+      : `<button type="button" data-d="zmidia">${media.length ? "Trocar imagem ou vídeo" : "Anexar imagem ou vídeo"}</button>`;
+  const nota = media.length
+    ? ""
+    : o.zernio_id
+      ? "A mídia que já está no Zernio continua."
+      : "Nenhum arquivo anexado: o post sai só com texto.";
+  return `<div class="anexo"><div class="row"><b>Arquivo anexado</b>${nomes}${botoes}</div>${nota ? `<div class="small muted">${nota}</div>` : ""}</div>`;
+}
+function zPanel(o, campos, sugestao, calOn) {
   return `<div class="sched"><h3>${o.zernio_id ? "Atualizar no Zernio" : "Agendar no Zernio"}</h3>
- <div class="row"><input type="date" name="agendar_data" aria-label="Data" min="${today()}" value="${esc(date)}"><input type="time" name="agendar_hora" aria-label="Horário" value="${esc(o.agendar_hora || sg.h)}"></div><div class="small muted">Horário de São Paulo. Sugestão ${sg.h}: ${sg.why}.</div>
- <div class="row">${media.map((f, i) => `<span class="tag good">${esc(f.nome)} <button type="button" class="zrm" data-d="zrm" data-i="${i}" aria-label="Tirar ${esc(f.nome)}">✕</button></span>`).join("")}${o.zernio_token ? `<a class="btnlink" href="${esc(o.zernio_upload)}" target="_blank" rel="noopener">1. Abrir a página de envio</a><button type="button" data-d="zchegou">2. Já enviei o arquivo</button>` : `<button type="button" data-d="zmidia">${media.length ? "Trocar imagem ou vídeo" : "Anexar imagem ou vídeo"}</button>`}</div>
- <div class="small muted">${media.length ? "" : o.zernio_id ? "Sem anexar nada, a mídia que já está no Zernio continua. " : "Sem anexo, o post sai só com texto. "}${o.primeiro_comentario ? "O 1º comentário vai junto." : "Sem 1º comentário."}</div>
+ <div class="row"><input type="date" name="agendar_data" aria-label="Data" min="${today()}" value="${esc(campos.data)}"><input type="time" name="agendar_hora" aria-label="Horário" value="${esc(campos.hora)}"></div><div class="small muted">Horário de São Paulo. ${sugestao} ${o.primeiro_comentario ? "O 1º comentário vai junto." : "Sem 1º comentário."}</div>
  <label class="zcheck"><input type="checkbox" id="zcal"${calOn ? " checked" : ""}> Também marcar na Google Agenda</label>${o.evento_id && !o.evento_proprio ? '<div class="small muted">Este post está ligado a um compromisso que já existia na sua Agenda: só o horário dele muda, o texto não vai junto.</div>' : ""}
- <div class="row"><button type="button" class="gold" data-d="zagendar">${o.zernio_id ? "Atualizar agendamento" : "Agendar post"}</button></div><div id="zconf" aria-live="polite"></div>
+ <div class="small muted">Nada vai para o Zernio antes de você conferir o resumo e confirmar.</div><div id="zconf" aria-live="polite"></div>
  <details class="more"><summary>Agendar por fora do Zernio</summary><div class="row"><button type="button" data-d="li">Copiar texto</button>${o.primeiro_comentario ? '<button type="button" data-d="comentario">Copiar 1º comentário</button>' : ""}${o.zernio_id ? "" : `<button type="button" data-d="hora">Salvar horário e ${o.evento_id ? "mover" : "criar"} lembrete</button><button type="button" data-d="agendei">Já agendei por fora</button>`}${o.evento_id ? '<button type="button" data-d="desvincular">Desvincular lembrete</button>' : ""}</div></details></div>`;
 }
 function zConfirm(lines, label) {
@@ -5995,7 +6135,7 @@ async function zAction(a, btn, c) {
           if (!zGone(e)) throw e;
           Object.assign(o, zClear);
           await keepSave();
-          return toast("Esse agendamento não existe mais no Zernio. Confira e clique em Agendar post de novo.");
+          return toast("Esse agendamento não existe mais no Zernio. Confira e clique em Confirmar agendamento de novo.");
         }
         if (cur.status === "published") {
           Object.assign(o, zState(cur));
@@ -6041,10 +6181,12 @@ async function zAction(a, btn, c) {
           com ? "1º comentário: “" + com.slice(0, 120) + "”" : "Sem 1º comentário",
           media.length ? "Mídia: " + o.zernio_midia.map((f) => f.nome).join(", ") : "Sem imagem ou vídeo",
         );
+      const pendentes = ed.faltam(o);
+      if (pendentes.length) lines.push("Materiais pendentes: " + pendentes.map((f) => f.nome.toLowerCase()).join(", "));
       const fimConexao = get("config", "zernio_saude")?.conexao?.expira;
       if (zConexao().estado === "expirada" || (fimConexao && t >= Date.parse(fimConexao)))
         lines.push("Atenção: a conexão do LinkedIn vence antes desse horário. Reconecte o Zernio, senão o post pode não sair.");
-      if (!(await zConfirm(lines, cur ? "Confirmar atualização" : "Confirmar agendamento"))) return;
+      if (!(await zConfirm(lines, cur ? "Enviar atualização ao Zernio" : "Enviar ao Zernio"))) return;
       busy(cur ? "Atualizando…" : "Agendando…");
       let id = o.zernio_id;
       if (cur) await zRun("posts_update_post", { post_id: id, ...upd });
@@ -6189,19 +6331,30 @@ document.addEventListener("click", async (e) => {
   } else if (a === "interest") {
     patch(c, id, { meu_status: "interessada" });
     toast("Marcado");
-  } else if (a === "draft" && x) {
+  } else if (a === "verpauta") verPauta(c, id);
+  else if (a === "passo") {
+    const r = get("rascunhos", id);
+    if (r) draft(id, {}, "linkedin", { preparar: r.status === "aprovado" });
+  } else if ((a === "draft" || a === "aceitar") && x) {
     const pauta = rascunhoDaPauta(x, c, CATS),
       t = x.titulo || x.repo || String(x.texto).slice(0, 70),
       from = ["topicos", "ideias", "projetos"].includes(c),
       k = c + "/" + id,
       was = x.status || "novo";
     if (from && was !== "usado") patch(c, id, { status: "usado" });
-    draft(null, {
-      ...pauta,
-      titulo: t,
-      origem: k,
-      ...(from ? ed.herdar(x) : {}),
-    });
+    const plano = planoDaPauta(x, D.importados);
+    draft(
+      null,
+      {
+        ...pauta,
+        titulo: t,
+        origem: k,
+        ...(from ? ed.herdar(x) : {}),
+        ...(plano.hora ? { hora_planejada: plano.hora } : {}),
+      },
+      "linkedin",
+      { salvar: a === "aceitar" },
+    );
     if (from && was !== "usado")
       dlg.addEventListener(
         "close",
