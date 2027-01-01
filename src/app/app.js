@@ -4642,7 +4642,8 @@ function edDay(d, i, t) {
     !past && o.length
       ? cartaoDaSemana({
           situacao: "Pauta",
-          hora: "",
+          // com uma opção só, o horário dela já vale para o dia
+          hora: o.length === 1 ? planoDaPauta(o[0], D.importados).hora : "",
           titulo: o.length === 1 ? o[0].titulo || "Espontânea" : `${o.length} opções de espontânea`,
           attrs: `data-a="opcoes" data-id="${d}"`,
           botao: `<button type="button" class="mini" data-a="opcoes" data-id="${d}">${o.length === 1 ? "Aceitar pauta" : "Escolher a pauta"}</button>`,

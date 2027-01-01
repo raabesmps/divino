@@ -93,6 +93,23 @@ test("espontânea: escolher avisa sobre a outra opção e não a apaga", async (
   expect((await lerRascunho(page, "Espontânea A")).status).toBe("rascunho");
 });
 
+test("na semana, a espontânea de opção única mostra o horário planejado", async ({ page }) => {
+  await page.goto("/#pauta");
+  const dia = page.locator(".week7 .edp", { has: page.getByRole("button", { name: "Escolher a pauta" }) });
+  await expect(dia.locator("b")).toHaveCount(0);
+  await page.evaluate(async () => {
+    const db = await (window as any).claude.use("db");
+    const doc = async (id: string, troca: object) => {
+      const antes = (await db.doc(`rascunhos/${id}`).get()).data();
+      await db.doc(`rascunhos/${id}`).set({ ...antes, ...troca });
+    };
+    await doc("r4", { hora_planejada: "12:15" });
+    await doc("r5", { status: "descartado" });
+  });
+  const unico = page.locator(".week7 .edp", { hasText: "Espontânea A" });
+  await expect(unico.locator("b")).toHaveText("12:15");
+});
+
 test("artigo bilíngue: os três textos sobrevivem a aprovar e voltar", async ({ page }) => {
   await page.goto("/#pauta");
   await page.getByRole("button", { name: "+ Escrever" }).first().click();

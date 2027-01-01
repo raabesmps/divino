@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 // dados sintéticos; nada fala com a rede
 test.beforeEach(async ({ page }) => {
@@ -22,16 +22,18 @@ const pauta = {
 };
 const arquivo = { name: "exemplo.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(pauta)) };
 
+/** Escolhe o arquivo de novo se a tela se redesenhar e levar junto o campo recém-preenchido. */
+const escolher = (page: Page, esperado: string) =>
+  expect(async () => {
+    await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
+    await expect(page.getByText(esperado)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
 test("prévia, confirmação e repetição não duplicada", async ({ page }) => {
-  await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
-  await expect(page.getByText("Novo: Pauta inventada do teste")).toBeVisible();
+  await escolher(page, "Novo: Pauta inventada do teste");
   await page.getByRole("button", { name: "Confirmar importação" }).click();
   await expect(page.getByText("commit manual")).toBeVisible();
-  // a tela ainda pode se redesenhar logo depois de gravar e levar junto o campo recém-preenchido
-  await expect(async () => {
-    await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
-    await expect(page.getByText("Nada a gravar.")).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await escolher(page, "Nada a gravar.");
 });
 
 test("conflito espera a decisão dela", async ({ page }) => {
@@ -41,8 +43,7 @@ test("conflito espera a decisão dela", async ({ page }) => {
 });
 
 test("o que mudou no banco depois da prévia não é sobrescrito", async ({ page }) => {
-  await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
-  await expect(page.getByText("Novo: Pauta inventada do teste")).toBeVisible();
+  await escolher(page, "Novo: Pauta inventada do teste");
   // outra ponta cria o mesmo item antes da confirmação
   await page.evaluate(async () => {
     const db = await (window as any).claude.use("db");
@@ -58,7 +59,7 @@ test("o que mudou no banco depois da prévia não é sobrescrito", async ({ page
 });
 
 test("do Radar ao rascunho, só a aprovação dela aprova e nada é agendado", async ({ page }) => {
-  await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
+  await escolher(page, "Novo: Pauta inventada do teste");
   await page.getByRole("button", { name: "Confirmar importação" }).click();
   await expect(page.getByText("commit manual")).toBeVisible();
   await page.locator('[data-a="radar"][data-id="tech"]').click();
