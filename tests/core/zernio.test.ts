@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   aplicarMedidas,
   casarPost,
+  chavePost,
+  planejar,
+  possivelRepeticao,
   coletarPaginas,
   comPrazo,
   ehTrocaDeVersao,
@@ -24,8 +27,8 @@ const id = identidade(
   { platformPostId: `urn:li:share:${POST}` },
 );
 const dia = "2027-01-04";
-const casar = (metricas: object[], rascunhos: object[] = [], postsNoDia = 1, usadas: string[] = []) =>
-  casarPost(id, dia, metricas as any[], rascunhos as any[], new Set(usadas), postsNoDia);
+const casar = (metricas: object[], rascunhos: object[] = [], postsNoDia = 1, completa = true) =>
+  casarPost(id, dia, metricas as any[], rascunhos as any[], postsNoDia, completa);
 
 describe("identificadores", () => {
   it("guarda cada id com o seu nome", () => {
@@ -34,7 +37,7 @@ describe("identificadores", () => {
   });
   it("rascunho sem id não casa com post sem id do Zernio", () => {
     const semZernio = identidade({ _id: "externo-2" });
-    expect(casarPost(semZernio, dia, [], [{ id: "r", zernio_id: "" }], new Set(), 1).r).toBeUndefined();
+    expect(casarPost(semZernio, dia, [], [{ id: "r", zernio_id: "" }], 1).r).toBeUndefined();
   });
 });
 
@@ -64,9 +67,6 @@ describe("ligação entre post, rascunho e métrica", () => {
     expect(casar([linha], [], 2).m).toBeUndefined();
     expect(casar([linha, { id: "b", data: dia }]).m).toBeUndefined();
   });
-  it("não repete uma linha já usada na mesma coleta", () => {
-    expect(casar([{ id: "a", zernio_id: "externo-1" }], [], 1, ["a"]).m).toBeUndefined();
-  });
 });
 
 describe("números", () => {
@@ -79,11 +79,11 @@ describe("números", () => {
     expect(linha.alcance).toBe("");
     expect(linha).not.toHaveProperty("comentarios");
   });
-  it("não apaga um número maior com zero e não mexe no original", () => {
+  it("zero sem confirmação mantém o número, anota a suspeita e não mexe no original", () => {
     const atual = { reacoes: 4, envios: 2 };
-    const { linha, mudou } = aplicarMedidas(atual, { likes: 0 });
-    expect(mudou).toBe(false);
-    expect(linha).toEqual(atual);
+    const { linha } = aplicarMedidas(atual, { likes: 0 });
+    expect(linha).toMatchObject({ reacoes: 4, envios: 2, zernio_suspeito: "reacoes" });
+    expect(atual).toEqual({ reacoes: 4, envios: 2 });
   });
   it("reaplicar os mesmos números não muda nada", () => {
     const um = aplicarMedidas({}, { impressions: 10, likes: 2 });
@@ -131,10 +131,11 @@ describe("seguidores", () => {
     seguidoresParaGravar(hist as any[], conta as any, (d) => salvo[d], diaDe, dia);
   it("guarda o oficial sem perder o que foi anotado à mão", () => {
     const r = gravar([{ date: dia, followers: 20 }], undefined, { [dia]: { data: dia, total: 22 } });
-    expect(r.gravar).toEqual([{ data: dia, total: 20, manual: 22, fonte: "zernio" }]);
+    expect(r.gravar).toEqual([{ data: dia, total: 20, manual: 22, conferido: dia, fonte: "zernio" }]);
   });
-  it("não regrava o mesmo total", () => {
-    expect(gravar([{ date: dia, followers: 20 }], undefined, { [dia]: { total: 20 } }).gravar).toEqual([]);
+  it("não regrava o mesmo total do Zernio", () => {
+    const salvo = { [dia]: { total: 20, fonte: "zernio" } };
+    expect(gravar([{ date: dia, followers: 20 }], undefined, salvo).gravar).toEqual([]);
   });
   it("resposta vazia ou inválida não grava nada", () => {
     expect(gravar([{ date: dia }, { date: "ontem", followers: 5 }], { followersCount: "" })).toEqual({ gravar: [], lidos: 0 });
@@ -182,5 +183,130 @@ describe("prazo e versão", () => {
   it("toda ferramenta em uso tem correspondente na v2", () => {
     expect(FERRAMENTAS_ZERNIO.every((f) => f.v1 && f.v2)).toBe(true);
     expect(POR_CALL_TOOL).not.toContain("posts_publish_now");
+  });
+});
+
+describe("R01: zero, ausente e resposta incompleta", () => {
+  it.each(["   ", "\n", [], [0], {}, NaN, Infinity, "1e3", "0x10"])("%j nunca vira número", (v) => expect(medida(v)).toBeNull());
+  it("aceita número e texto numérico", () => {
+    expect([medida(0), medida("0"), medida(" 12 ")]).toEqual([0, 0, 12]);
+  });
+  it("zero confirmado substitui um valor positivo", () => {
+    const { linha, suspeitos } = aplicarMedidas({ reacoes: 4 }, { likes: 0 }, "synced");
+    expect(linha.reacoes).toBe(0);
+    expect(suspeitos).toEqual([]);
+  });
+  it("impressões e alcance não voltam a zero, mesmo sincronizado", () => {
+    const { linha } = aplicarMedidas({ impressoes: 90, alcance: 50 }, { impressions: 0, reach: 0 }, "synced");
+    expect(linha).toMatchObject({ impressoes: 90, alcance: 50, zernio_suspeito: "impressoes, alcance" });
+  });
+  it("zero de post ainda não sincronizado não é gravado como medida", () => {
+    const { linha } = aplicarMedidas({}, { impressions: 5, comments: 0 }, "pending");
+    expect(linha).not.toHaveProperty("comentarios");
+    expect(linha.zernio_suspeito).toBe("comentarios");
+  });
+  it("estrutura inválida fica anotada e a anotação some quando a resposta normaliza", () => {
+    const um = aplicarMedidas({ reacoes: 4 }, { likes: [] }, "synced");
+    expect(um.linha).toMatchObject({ reacoes: 4, zernio_suspeito: "reacoes" });
+    expect(aplicarMedidas(um.linha, { likes: 5 }, "synced").linha.zernio_suspeito).toBe("");
+  });
+});
+
+describe("R02: identidade ausente", () => {
+  it.each([{}, { _id: "  " }, { _id: {} }, { _id: null, latePostId: "undefined" }, { platformPostUrl: "https://x" }])(
+    "%j não gera chave",
+    (p) => {
+      expect(chavePost(identidade(p))).toBe("");
+      const [plano] = planejar([{ id: identidade(p), dia }], [{ id: "a", data: dia }], [], true);
+      expect(plano).toEqual({ chave: "" });
+    },
+  );
+});
+
+describe("R03: conflitos e dois posts no mesmo dia", () => {
+  const um = identidade({ _id: "e1", latePostId: "z1", platformPostUrl: url(POST) });
+  const dois = identidade({ _id: "e2", latePostId: "z2", platformPostUrl: url(OUTRO) });
+  const posts = [
+    { id: um, dia },
+    { id: dois, dia },
+  ];
+  const rascunhos = [
+    { id: "r1", zernio_id: "z1" },
+    { id: "r2", zernio_id: "z2" },
+  ];
+  it("cada post do dia fica com o seu rascunho e a sua linha, em qualquer ordem", () => {
+    const linhas = [
+      { id: "a", data: dia, rascunho_id: "r1" },
+      { id: "b", data: dia, rascunho_id: "r2" },
+    ];
+    for (const ordem of [posts, [...posts].reverse()]) {
+      const planos = planejar(ordem, linhas, rascunhos, true);
+      expect(planos.map((p) => [p.m?.id, p.r?.id]).sort()).toEqual([
+        ["a", "r1"],
+        ["b", "r2"],
+      ]);
+    }
+  });
+  it("linha solta num dia com dois posts não é escolhida, só apontada", () => {
+    const solta = [{ id: "a", data: dia }];
+    const planos = planejar(posts, solta, [], true);
+    expect(planos.map((p) => p.m)).toEqual([undefined, undefined]);
+    expect(planos[0]!.chave).not.toBe(planos[1]!.chave);
+    expect(possivelRepeticao(dia, solta, planos)).toBe(true);
+  });
+  it("com a lista cortada, não liga pela data", () => {
+    expect(casar([{ id: "a", data: dia }], [], 1, false).m).toBeUndefined();
+  });
+  it("dois candidatos viram conflito, não o primeiro da lista", () => {
+    const r = casar([
+      { id: "a", zernio_id: "externo-1" },
+      { id: "b", url: url(POST) },
+    ]);
+    expect(r.m).toBeUndefined();
+    expect(r.conflito).toBeTruthy();
+    expect(
+      casar(
+        [],
+        [
+          { id: "r1", zernio_id: "zernio-1" },
+          { id: "r2", url_publicado: url(POST) },
+        ],
+      ).conflito,
+    ).toBeTruthy();
+  });
+  it("mesmo endereço com outro id do Zernio é conflito", () => {
+    expect(casar([{ id: "a", url: url(POST), zernio_id: "outro" }]).conflito).toBeTruthy();
+    expect(casar([{ id: "a", url: url(POST), zernio_post_id: "outro" }]).conflito).toBeTruthy();
+  });
+  it("cada id vale no seu namespace", () => {
+    expect(casar([], [{ id: "r", zernio_id: "externo-1" }]).r).toBeUndefined();
+    expect(casar([{ id: "a", zernio_post_id: "externo-1" }]).m).toBeUndefined();
+  });
+  it("dois posts disputando a mesma linha ficam os dois para conferir", () => {
+    const repetido = identidade({ _id: "e9", platformPostUrl: url(POST) });
+    const planos = planejar([posts[0]!, { id: repetido, dia }], [{ id: "a", url: url(POST) }], [], true);
+    expect(planos.every((p) => p.conflito && !p.m)).toBe(true);
+  });
+  it("não sobrescreve um documento que já ocupa a chave", () => {
+    expect(planejar([posts[0]!], [{ id: chavePost(um), zernio_id: "outro" }], [], true)[0]!.conflito).toBeTruthy();
+  });
+});
+
+describe("R04: origem dos seguidores", () => {
+  const gravar = (salvo: object) =>
+    seguidoresParaGravar(
+      [{ date: dia, followers: 20 }],
+      undefined,
+      () => salvo,
+      (t) => t,
+      "2027-01-05",
+    ).gravar;
+  it("número anotado que o Zernio confirma passa a ter origem, sem perder o anotado nem o dia", () => {
+    expect(gravar({ data: dia, total: 20 })).toEqual([
+      { data: dia, total: 20, manual: 20, conferido: "2027-01-05", fonte: "zernio" },
+    ]);
+  });
+  it("não regrava o que já é do Zernio", () => {
+    expect(gravar({ data: dia, total: 20, fonte: "zernio", manual: 20 })).toEqual([]);
   });
 });

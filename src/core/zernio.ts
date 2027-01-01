@@ -25,25 +25,31 @@ export const ehTrocaDeVersao = (mensagem: string) =>
 
 type Obj = Record<string, any>;
 
-/** Número de verdade ou `null`. Vazio, texto solto e negativo contam como dado ausente, nunca como zero. */
+/** Número ou texto numérico, senão `null`: em branco, lista, objeto e negativo nunca viram zero. */
 export const medida = (v: unknown): number | null => {
-  if (v === null || v === undefined || v === "" || typeof v === "boolean") return null;
+  if (typeof v !== "number" && !(typeof v === "string" && /^\s*\d+(\.\d+)?\s*$/.test(v))) return null;
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
 export const digitos = (...t: unknown[]): string[] => t.flatMap((x) => String(x || "").match(/\d{15,}/g) || []);
 
+/** Identificador como texto, ou "" quando o que veio não serve para identificar nada. */
+const chaveTexto = (v: unknown): string => {
+  const t = typeof v === "string" ? v.trim() : typeof v === "number" && Number.isFinite(v) ? String(v) : "";
+  return t === "undefined" || t === "null" || t === "[object Object]" ? "" : t;
+};
+
 /**
  * Os quatro identificadores de uma publicação, cada um com seu nome:
  * o interno é o id do documento no Divino e não aparece aqui.
  */
 export function identidade(p: Obj, plataforma: Obj = {}) {
-  const url = String(p.platformPostUrl || plataforma.platformPostUrl || "");
-  const urn = String(plataforma.platformPostId || p.platformPostId || "");
+  const url = chaveTexto(p.platformPostUrl) || chaveTexto(plataforma.platformPostUrl);
+  const urn = chaveTexto(plataforma.platformPostId) || chaveTexto(p.platformPostId);
   return {
-    externo: String(p._id || ""), // post como o analytics do Zernio enxerga
-    zernio: String(p.latePostId || ""), // post criado no Zernio (o que o rascunho guarda)
+    externo: chaveTexto(p._id), // post como o analytics do Zernio enxerga
+    zernio: chaveTexto(p.latePostId), // post criado no Zernio (o que o rascunho guarda)
     urn, // LinkedIn
     url,
     numeros: digitos(url, urn),
@@ -51,35 +57,94 @@ export function identidade(p: Obj, plataforma: Obj = {}) {
 }
 export type Identidade = ReturnType<typeof identidade>;
 
-const semVinculo = (m: Obj) => !m.zernio_id && !digitos(m.url).length;
+/** Id do documento de uma linha nova. Vazio quer dizer que o post não pode ser salvo. */
+export const chavePost = (id: Identidade) => {
+  const base = id.numeros[0] || id.externo || id.zernio;
+  return base ? "z" + base.replace(/[^\w-]/g, "-") : "";
+};
+
+const semVinculo = (m: Obj) => !m.zernio_id && !m.zernio_post_id && !digitos(m.url).length;
 
 /**
- * Liga um post do Zernio ao rascunho e à linha de métricas. Na dúvida não liga:
- * duplicar uma linha se resolve na mão, misturar os números de dois posts não.
+ * Liga um post do Zernio ao rascunho e à linha de métricas. Na dúvida não liga: com mais de um
+ * candidato, ou com ids que se contradizem, devolve `conflito` para alguém conferir.
  */
 export function casarPost(
   id: Identidade,
   dia: string,
   metricas: Obj[],
   rascunhos: Obj[],
-  usadas: Set<string>,
   postsNoDia: number,
-): { m?: Obj; r?: Obj } {
-  const livres = metricas.filter((m) => !usadas.has(m.id));
-  const r =
-    rascunhos.find((r) => r.zernio_id && (r.zernio_id === id.externo || r.zernio_id === id.zernio)) ||
-    rascunhos.find((r) => digitos(r.url_publicado).some((n) => id.numeros.includes(n)));
-  let m =
-    livres.find((m) => id.externo && m.zernio_id === id.externo) ||
-    livres.find((m) => digitos(m.url).some((n) => id.numeros.includes(n))) ||
-    livres.find((m) => id.zernio && m.zernio_post_id === id.zernio) ||
-    (r && livres.find((m) => m.rascunho_id === r.id && semVinculo(m)));
-  if (!m && postsNoDia === 1) {
-    const doDia = livres.filter((m) => m.data === dia && semVinculo(m) && (!m.rascunho_id || m.rascunho_id === r?.id));
-    if (doDia.length === 1) m = doDia[0];
+  listaCompleta = true,
+): { m?: Obj; r?: Obj; conflito?: string } {
+  // sem `latePostId`, o `_id` é o único que pode ser o do post criado
+  const criado = id.zernio || id.externo;
+  const mesmoNumero = (url: unknown) => digitos(url).some((n) => id.numeros.includes(n));
+  const rs = rascunhos.filter((r) => (criado && r.zernio_id === criado) || mesmoNumero(r.url_publicado));
+  if (rs.length > 1) return { conflito: "mais de um rascunho para o mesmo post" };
+  const r = rs[0];
+  let ms = metricas.filter(
+    (m) => (id.externo && m.zernio_id === id.externo) || (id.zernio && m.zernio_post_id === id.zernio) || mesmoNumero(m.url),
+  );
+  if (!ms.length && r) ms = metricas.filter((m) => m.rascunho_id === r.id && semVinculo(m));
+  if (!ms.length && listaCompleta && postsNoDia === 1) {
+    const doDia = metricas.filter((m) => m.data === dia && semVinculo(m) && (!m.rascunho_id || m.rascunho_id === r?.id));
+    if (doDia.length === 1) ms = doDia;
   }
+  if (ms.length > 1) return { r, conflito: "mais de uma linha de métricas para o mesmo post" };
+  const m = ms[0];
+  if (
+    m &&
+    ((id.externo && m.zernio_id && m.zernio_id !== id.externo) ||
+      (id.zernio && m.zernio_post_id && m.zernio_post_id !== id.zernio))
+  )
+    return { r, conflito: "a linha já pertence a outro id do Zernio" };
   return { m, r };
 }
+
+export type Plano = { chave: string; m?: Obj; r?: Obj; conflito?: string };
+
+/** Decide o destino de todos os posts antes de gravar, para a ordem da lista não escolher nada. */
+export function planejar(
+  posts: { id: Identidade; dia: string }[],
+  metricas: Obj[],
+  rascunhos: Obj[],
+  listaCompleta: boolean,
+): Plano[] {
+  const conta = (valores: unknown[]) => {
+    const n = new Map<unknown, number>();
+    for (const v of valores) if (v) n.set(v, (n.get(v) || 0) + 1);
+    return n;
+  };
+  const porDia = conta(posts.map((p) => p.dia));
+  const porNumero = conta(posts.flatMap((p) => [...new Set(p.id.numeros)]));
+  const porCriado = conta(posts.map((p) => p.id.zernio));
+  const planos: Plano[] = posts.map(({ id, dia }) => ({
+    chave: chavePost(id),
+    ...(chavePost(id) ? casarPost(id, dia, metricas, rascunhos, porDia.get(dia) || 1, listaCompleta) : {}),
+  }));
+  const linhas = conta(planos.map((p) => p.m?.id));
+  const textos = conta(planos.map((p) => p.r?.id));
+  return planos.map((p, i) => {
+    const { id } = posts[i]!;
+    if (!p.chave || p.conflito) return p;
+    const repetido =
+      id.numeros.some((n) => porNumero.get(n)! > 1) ||
+      porCriado.get(id.zernio)! > 1 ||
+      linhas.get(p.m?.id)! > 1 ||
+      textos.get(p.r?.id)! > 1;
+    if (repetido) return { chave: p.chave, conflito: "dois posts disputam o mesmo registro" };
+    if (!p.m && metricas.some((m) => m.id === p.chave))
+      return { chave: p.chave, conflito: "já existe uma linha com esta chave e outros ids" };
+    return p;
+  });
+}
+
+/** Linhas sem vínculo no dia que nenhum post reivindicou: podem ser o mesmo post anotado à mão. */
+export const possivelRepeticao = (dia: string, metricas: Obj[], planos: Plano[]) => {
+  const usadas = new Set(planos.map((p) => p.m?.id).filter(Boolean));
+  return metricas.some((m) => m.data === dia && semVinculo(m) && !usadas.has(m.id));
+};
 
 const CAMPOS = [
   ["impressoes", "impressions"],
@@ -99,21 +164,45 @@ export const foiMedido = (analytics: Obj, sincronia?: string) => {
   return i !== null && (i > 0 || sincronia === "synced");
 };
 
-/** Aplica os números sobre a linha atual. Ausente não vira zero e zero não apaga número maior. */
-export function aplicarMedidas(atual: Obj, analytics: Obj) {
+/** Totais que só crescem: um zero depois de um número maior é resposta incompleta. */
+const ACUMULADOS = ["impressoes", "alcance"];
+
+/**
+ * Aplica os números sobre a linha atual. Ausente não é gravado. Zero confirmado (post sincronizado)
+ * vale; zero suspeito mantém o último número e fica anotado em `zernio_suspeito`.
+ */
+export function aplicarMedidas(atual: Obj, analytics: Obj, sincronia?: string) {
   const linha: Obj = { ...atual };
   const antes: Obj = {};
+  const suspeitos: string[] = [];
+  const confirmado = sincronia === "synced";
+  const incompleto = !!sincronia && !confirmado;
   let mudou = false;
   for (const [campo, chave] of CAMPOS) {
-    const v = medida(analytics[chave]);
-    if (v === null || (v === 0 && Number(linha[campo]) > 0)) continue;
-    if (linha[campo] === "" || linha[campo] == null || Number(linha[campo]) !== v) {
+    const bruto = analytics[chave];
+    const v = medida(bruto);
+    if (v === null) {
+      if (bruto !== undefined && bruto !== null && bruto !== "") suspeitos.push(campo);
+      continue;
+    }
+    const temMaior = Number(linha[campo]) > 0;
+    const semValor = linha[campo] === "" || linha[campo] == null;
+    if (v === 0 && ((temMaior && (!confirmado || ACUMULADOS.includes(campo))) || (semValor && incompleto))) {
+      suspeitos.push(campo);
+      continue;
+    }
+    if (semValor || Number(linha[campo]) !== v) {
       antes[campo] = linha[campo] ?? "";
       linha[campo] = v;
       mudou = true;
     }
   }
-  return { linha, antes, mudou };
+  const marca = suspeitos.join(", ");
+  if (marca !== (atual.zernio_suspeito || "")) {
+    linha.zernio_suspeito = marca;
+    mudou = true;
+  }
+  return { linha, antes, mudou, suspeitos };
 }
 
 export const POR_PAGINA = 40;
@@ -128,7 +217,7 @@ export async function coletarPaginas(buscar: (pagina: number) => Promise<Obj>, m
     const r = await buscar(pagina);
     if (!Array.isArray(r?.posts)) throw { code: "formato", message: "a lista de posts veio em formato inesperado" };
     for (const p of r.posts) {
-      const chave = String(p?._id || "");
+      const chave = chaveTexto(p?._id);
       if (chave && vistos.has(chave)) continue;
       vistos.add(chave);
       posts.push(p);
@@ -162,13 +251,15 @@ export function seguidoresParaGravar(
   const gravar: Obj[] = [];
   for (const [data, total] of pontos) {
     const velho = existente(data);
-    if (velho && Number(velho.total) === total) continue;
+    const oficial = velho?.fonte === "zernio";
+    if (oficial && Number(velho.total) === total) continue;
     gravar.push({
       ...(velho || {}),
-      data,
+      data, // o dia a que o total se refere, também para o número anotado
       total,
       fonte: "zernio",
-      ...(velho && !velho.fonte && velho.manual == null ? { manual: velho.total } : {}),
+      // o que estava anotado à mão fica guardado, mesmo quando é igual
+      ...(velho && !oficial && velho.manual == null ? { manual: velho.total, conferido: hoje } : {}),
     });
   }
   return { gravar, lidos: pontos.size };

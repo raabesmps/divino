@@ -13,14 +13,29 @@ As regras ficam em [`src/core/zernio.ts`](../src/core/zernio.ts). A tela só bus
 
 O nome `zernio_id` foi mantido nas duas coleções para não reescrever registros antigos. `zernio_post_id` e `urn` são preenchidos quando a linha é criada ou muda de número.
 
-Na dúvida, a coleta não liga um post a uma linha existente. O palpite pela data só vale quando há um post e uma linha sem vínculo naquele dia.
+Cada id só é comparado com o do mesmo tipo. O `zernio_id` do rascunho é comparado com o `latePostId` do post, e só com o `_id` quando o post não traz `latePostId`.
+
+Na dúvida, a coleta não grava o post e avisa para conferir à mão:
+
+- mais de um rascunho ou mais de uma linha candidata;
+- ids que se contradizem;
+- dois posts disputando o mesmo registro.
+
+Post sem `_id`, `latePostId` e número do LinkedIn não é salvo. A ligação pela data só vale com a lista completa, um post e uma linha sem vínculo no dia. Se sobrar uma linha sem vínculo no dia, a linha nova ganha a marca "conferir".
 
 ## Números
 
-- Campo ausente, vazio ou inválido não é gravado. Zero que veio é gravado.
-- Zero não apaga um número maior já salvo.
-- Post sem impressões só entra quando o Zernio informa que já o leu.
-- Falha ao ler seguidores aparece na tela e no registro, e o último total continua salvo.
+| O que veio | O que acontece |
+|---|---|
+| campo ausente | nada muda |
+| em branco, lista, objeto ou negativo | nada muda; se não era vazio, fica anotado como suspeito |
+| zero com o post sincronizado | substitui o número anterior (menos impressões e alcance, que só crescem) |
+| zero sem confirmação sobre número maior | mantém o número e anota o campo em `zernio_suspeito` |
+| zero de post não sincronizado em campo vazio | não é gravado e fica anotado |
+
+Linha anotada como suspeita aparece com a marca "conferir". Post sem impressões e sem linha só entra quando o Zernio informa que já o leu.
+
+Nos seguidores, o número anotado à mão que o Zernio confirma passa a ter `fonte: "zernio"`; o anotado fica em `manual` e o dia continua sendo o id do documento. Falha de leitura aparece na tela e no registro, e o último total continua salvo.
 
 ## Saúde da conexão
 
@@ -64,5 +79,5 @@ Se as ferramentas sumirem antes da migração, o painel diz isso na tela em vez 
 
 1. Antes de publicar, baixar o arquivo de cópia em Saúde do Divino e guardar o HTML publicado.
 2. Para voltar, publicar o HTML guardado no mesmo artefato, com as mesmas permissões.
-3. Os campos novos (`zernio_post_id`, `urn` e `config/zernio_saude`) são ignorados pela versão anterior. Nenhum registro precisa ser migrado de volta.
+3. Os campos novos (`zernio_post_id`, `urn`, `zernio_suspeito`, `zernio_conferir`, `conferido` e `config/zernio_saude`) são ignorados pela versão anterior. Nenhum registro precisa ser migrado de volta.
 4. No Git, reverter o commit de integração do PR.

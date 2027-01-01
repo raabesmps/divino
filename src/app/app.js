@@ -29,7 +29,8 @@ import {
   digitos,
   ehMiniAula,
   aplicarMedidas,
-  casarPost,
+  planejar,
+  possivelRepeticao,
   coletarPaginas,
   comPrazo,
   ehTrocaDeVersao,
@@ -4835,7 +4836,7 @@ const PAGES = {
           })
           .map(
             (m) =>
-              `<tr><td>${br(m.data)} ${esc(m.hora)}</td><td>${esc(m.titulo)} <span class="tag">${esc(m.categoria)}${m.subtipo ? " · " + esc(m.subtipo) : ""}</span>${m.patrocinado === "sim" ? '<span class="tag gold">impulsionado</span>' : ""}${m.fonte === "zernio" ? '<span class="tag blue">Zernio</span>' : ""} ${link(m.url, "abrir")}</td><td class="n">${fmt(num(m.impressoes))}</td><td class="n">${fmt(num(m.alcance))}</td><td class="n">${fmt(num(m.seguidores_novos))}</td><td class="n">${fmt(inter(m))}</td><td class="n">${num(m.impressoes) ? pct(inter(m) / num(m.impressoes)) : "—"}</td><td>${act("edit", "metricas", m.id, "Editar")}</td></tr>`,
+              `<tr><td>${br(m.data)} ${esc(m.hora)}</td><td>${esc(m.titulo)} <span class="tag">${esc(m.categoria)}${m.subtipo ? " · " + esc(m.subtipo) : ""}</span>${m.patrocinado === "sim" ? '<span class="tag gold">impulsionado</span>' : ""}${m.fonte === "zernio" ? '<span class="tag blue">Zernio</span>' : ""}${m.zernio_suspeito || m.zernio_conferir ? '<span class="tag warn">conferir</span>' : ""} ${link(m.url, "abrir")}</td><td class="n">${fmt(num(m.impressoes))}</td><td class="n">${fmt(num(m.alcance))}</td><td class="n">${fmt(num(m.seguidores_novos))}</td><td class="n">${fmt(inter(m))}</td><td class="n">${num(m.impressoes) ? pct(inter(m) / num(m.impressoes)) : "—"}</td><td>${act("edit", "metricas", m.id, "Editar")}</td></tr>`,
           )
           .join("")}</tbody></table>`
       : empty("Nenhum post no filtro. Clique em “Atualizar do Zernio”.")
@@ -5163,31 +5164,40 @@ async function zPosts() {
   );
 }
 const zDia = (p) => sp(p.publishedAt || p.scheduledFor);
-async function zApply(posts) {
+async function zApply(posts, listaCompleta) {
   let novos = 0,
     mudou = 0,
     falhou = 0,
-    semNumeros = 0;
-  const used = new Set();
-  const meus = posts.filter((p) => {
-    const conta = zPlat(p).accountId;
-    return p.status === "published" && (!conta || String(conta?._id || conta) === ZCONTA);
-  });
-  const porDia = {};
-  for (const p of meus) porDia[zDia(p)[0]] = (porDia[zDia(p)[0]] || 0) + 1;
-  for (const p of meus) {
-    const pl = zPlat(p),
-      a = p.analytics || pl.analytics || {},
-      id = identidade(p, pl),
-      [day, hour] = zDia(p),
-      { m, r } = casarPost(id, day, D.metricas, D.rascunhos, used, porDia[day]);
-    if (m) used.add(m.id);
-    if (r && (r.zernio_id === id.externo || r.zernio_id === id.zernio) && r.status === "agendado") {
+    semNumeros = 0,
+    semId = 0;
+  const conferir = [];
+  const meus = posts
+    .filter((p) => {
+      const conta = zPlat(p).accountId;
+      return p.status === "published" && (!conta || String(conta?._id || conta) === ZCONTA);
+    })
+    .map((p) => {
+      const [dia, hora] = zDia(p);
+      return { p, pl: zPlat(p), id: identidade(p, zPlat(p)), dia, hora };
+    });
+  const planos = planejar(meus, D.metricas, D.rascunhos, listaCompleta);
+  for (const [i, { p, pl, id, dia, hora }] of meus.entries()) {
+    const { chave, m: atual, r, conflito } = planos[i];
+    if (!chave) {
+      semId++;
+      continue;
+    }
+    if (conflito) {
+      conferir.push(`${br(dia).slice(0, 5)}: ${conflito}`);
+      continue;
+    }
+    const a = p.analytics || pl.analytics || {};
+    if (r && r.zernio_id === (id.zernio || id.externo) && r.status === "agendado") {
       if (
         !(await save("rascunhos", r.id, {
           ...r,
           status: "publicado",
-          publicado_em: day,
+          publicado_em: dia,
           url_publicado: r.url_publicado || id.url,
           linkedin_agendado: "",
           zernio_status: "published",
@@ -5196,16 +5206,18 @@ async function zApply(posts) {
         falhou++;
       await nap();
     }
-    if (!foiMedido(a, pl.syncStatus)) {
+    const medido = foiMedido(a, pl.syncStatus);
+    if (!atual && !medido) {
       semNumeros++;
       continue;
     }
-    const chave = m ? m.id : "z" + (digitos(id.url)[0] || id.numeros[0] || id.externo);
-    const atual = m || get("metricas", chave);
-    const { linha: o, antes, mudou: alterou } = aplicarMedidas(atual || {}, a);
-    let diff = alterou;
-    if (atual && !atual.zernio_id) {
-      if (diff && !atual.manual) o.manual = { ...antes, medido_em: atual.medido_em || "" };
+    const { linha: o, antes, mudou: alterou, suspeitos } = aplicarMedidas(atual || {}, a, pl.syncStatus);
+    const repete = possivelRepeticao(dia, D.metricas, planos) ? "pode repetir outra linha do mesmo dia" : "";
+    if (suspeitos.length) conferir.push(`${br(dia).slice(0, 5)}: número suspeito do Zernio`);
+    else if (repete) conferir.push(`${br(dia).slice(0, 5)}: ${repete}`);
+    let diff = alterou || repete !== (atual?.zernio_conferir || "");
+    if (atual && !atual.zernio_id && id.externo) {
+      if (Object.keys(antes).length && !atual.manual) o.manual = { ...antes, medido_em: atual.medido_em || "" };
       diff = true;
     }
     if (atual && !diff) continue;
@@ -5214,32 +5226,32 @@ async function zApply(posts) {
       .trim();
     if (!atual)
       Object.assign(o, {
-        titulo: text.slice(0, 70) || "Post de " + br(day).slice(0, 5),
+        titulo: text.slice(0, 70) || "Post de " + br(dia).slice(0, 5),
         categoria: r?.categoria || "outro",
         subtipo: r?.subtipo || "",
         formato: zFmtOf(p.mediaType) || "texto",
-        data: day,
-        hora: hour,
+        data: dia,
+        hora,
         envios: "",
         nota: "",
         criado: today(),
       });
+    if (repete || o.zernio_conferir) o.zernio_conferir = repete;
     Object.assign(o, {
-      zernio_id: id.externo,
+      ...(id.externo ? { zernio_id: id.externo } : {}),
       ...(id.zernio ? { zernio_post_id: id.zernio } : {}),
       ...(id.urn ? { urn: id.urn } : {}),
       fonte: "zernio",
       url: o.url || id.url,
-      medido_em: sp(a.lastUpdated || Date.now())[0],
+      medido_em: medido ? sp(a.lastUpdated || Date.now())[0] : o.medido_em || "",
     });
     if (r && !o.rascunho_id) o.rascunho_id = r.id;
-    used.add(chave);
-    if (await save("metricas", chave, o)) {
+    if (await save("metricas", atual ? atual.id : chave, o)) {
       atual ? mudou++ : novos++;
     } else falhou++;
     await nap();
   }
-  return { novos, mudou, falhou, semNumeros };
+  return { novos, mudou, falhou, semNumeros, semId, conferir };
 }
 async function zFollowers(accounts) {
   let now = accounts.find((x) => x._id === ZCONTA),
@@ -5346,7 +5358,7 @@ async function zSync(manual) {
   if (conexao) saude.conexao = conexao;
   try {
     const { posts, contas, cortado } = await zPosts();
-    const r = await zApply(posts);
+    const r = await zApply(posts, !cortado);
     saude.seguidores = await zFollowers(contas);
     leuSeguidores = true;
     const semConferir = await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)));
@@ -5354,12 +5366,16 @@ async function zSync(manual) {
       r.falhou && `${r.falhou} não salvo(s)`,
       r.semNumeros && `${r.semNumeros} ainda sem números`,
       semConferir && `${semConferir} agendamento(s) sem conferir`,
+      r.semId && `${r.semId} sem identificador, não salvo(s)`,
+      r.conferir.length && `${r.conferir.length} para conferir à mão`,
       cortado && "lista de posts cortada no limite",
     ].filter(Boolean);
     ZS.msg = [`${r.novos} post(s) novo(s), ${r.mudou} atualizado(s)`, ...ressalvas].join(", ");
     if (!r.falhou) await save("config", "zernio_sync", { quando: new Date().toISOString(), posts: posts.length });
     if (saude.seguidores) zLog("Seguidores: " + saude.seguidores);
     if (r.falhou || cortado) zLog("Coleta incompleta: " + ressalvas.join(", "));
+    if (r.semId) zLog(`${r.semId} post(s) do Zernio sem identificador: nada foi gravado.`);
+    if (r.conferir.length) zLog("Conferir à mão: " + r.conferir.join("; "));
   } catch (e) {
     ZS.err = zErr(e);
     zLog("Coleta falhou: " + ZS.err);

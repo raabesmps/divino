@@ -62,3 +62,27 @@ test("conexão saudável não mostra aviso", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Atualizar do Zernio" })).toBeEnabled();
   await expect(page.getByRole("alert").filter({ hasText: "Zernio" })).toHaveCount(0);
 });
+
+const outro = (n: number, extra: object = {}) => ({
+  ...post(),
+  _id: `externo-${n}`,
+  latePostId: `zernio-${n}`,
+  content: `Post inventado número ${n}`,
+  platformPostUrl: `https://www.linkedin.com/feed/update/urn:li:share:${String(n).repeat(18)}`,
+  ...extra,
+});
+
+test("dois posts no mesmo dia viram duas linhas e não se misturam", async ({ page }) => {
+  await abrir(page, { analytics_get_analytics: lista([outro(2), outro(3)]) });
+  for (const n of [2, 3]) await expect(page.locator("tr", { hasText: `Post inventado número ${n}` })).toHaveCount(1);
+  await page.getByRole("button", { name: "Atualizar do Zernio" }).click();
+  await expect(page.getByText("0 post(s) novo(s), 0 atualizado(s)")).toBeVisible();
+});
+
+test("post sem identificador não é salvo e é avisado", async ({ page }) => {
+  await abrir(page, {
+    analytics_get_analytics: lista([outro(4, { _id: "", latePostId: "", platformPostUrl: "" })]),
+  });
+  await expect(page.getByText("1 sem identificador, não salvo(s)")).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Post inventado número 4" })).toHaveCount(0);
+});

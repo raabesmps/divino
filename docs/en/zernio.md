@@ -4,11 +4,11 @@ The rules live in [`src/core/zernio.ts`](../../src/core/zernio.ts). The interfac
 
 ## Identifiers
 
-`zernio_id` on a metric row is the post id in Zernio analytics. `zernio_id` on a draft is the id of the post created in Zernio, which the metric row stores as `zernio_post_id`. The LinkedIn URN goes in `urn`. The internal id is the document id. When in doubt, the collector does not link a post to an existing row.
+`zernio_id` on a metric row is the post id in Zernio analytics. `zernio_id` on a draft is the id of the post created in Zernio (`latePostId`), which the metric row stores as `zernio_post_id`. Each id is only compared with its own kind. With more than one candidate, contradicting ids or two posts claiming one record, nothing is saved and the post is listed for manual review. A post with no stable identifier is not saved. Matching by date needs a complete list.
 
 ## Numbers
 
-A missing or invalid field is never saved as zero, and zero never erases a larger stored number. A failed follower read is shown on screen and logged, and the last total stays.
+Missing or malformed values never become zero. A zero replaces a number only when the post is synced, and never for impressions or reach. Any other suspicious value keeps the last number and is recorded in `zernio_suspeito`. A typed follower count confirmed by Zernio gets `fonte: "zernio"` and keeps the typed value.
 
 ## Connection health
 
