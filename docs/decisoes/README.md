@@ -81,3 +81,11 @@ Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 **Contexto.** O acompanhamento até 5.000 seguidores precisa de metas, resultados e projeções na mesma tela.
 **Decisão.** Ficar na coleção `seguidores` e em `config`, calcular em `src/core/projeto5k.ts` e mostrar ausência como indisponível, sem interpolar.
 **Custo.** Semanas sem leitura aparecem vazias, e projeções só surgem depois de alguns dias de dados.
+
+## 14. Snapshot vem da série diária, não da leitura do momento
+
+D+1, D+7 e D+28 só são gravados com o valor daquele dia na série da fonte. Se o dia não está lá, o post fica sem o número. Preencher com a leitura atual daria um histórico completo e falso.
+
+## 15. Um documento de histórico por post, gravado sob trava
+
+O banco não tem transação. Um documento por snapshot evitaria a trava, mas multiplicaria documentos e cópias de segurança; um por post, com trava curta e releitura, mantém o original intocado.

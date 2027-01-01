@@ -86,3 +86,78 @@ test("post sem identificador não é salvo e é avisado", async ({ page }) => {
   await expect(page.getByText("1 sem identificador, não salvo(s)")).toBeVisible();
   await expect(page.locator("tr", { hasText: "Post inventado número 4" })).toHaveCount(0);
 });
+
+// publicado há 11 dias (dia sem post na demonstração): D+1 e D+7 já venceram, D+28 não
+const antigo = () => ({ ...post(), publishedAt: new Date(Date.now() - 11 * 864e5).toISOString() });
+const dias = (...l: [number, number][]) => ({
+  data: l.map(([atras, impressions]) => ({
+    date: new Date(Date.now() - atras * 864e5).toISOString().slice(0, 10),
+    platform: "linkedin",
+    syncStatus: "synced",
+    metrics: { impressions, reach: impressions - 10, likes: 3, comments: 1, shares: 0, saves: 0 },
+  })),
+  pagination: { hasMore: false },
+  meta: { stale: false },
+});
+const comparacao = async (page: Page) => {
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  return page.getByRole("row").filter({ hasText: "Post inventado para o teste" });
+};
+const sincronizar = async (page: Page) => {
+  await page.getByRole("button", { name: "Atualizar do Zernio" }).click();
+  await expect(page.getByRole("button", { name: "Atualizar do Zernio" })).toBeEnabled();
+};
+
+test("a sincronização grava os snapshots do dia exato e repetir não muda o valor", async ({ page }) => {
+  await abrir(page, {
+    analytics_get_analytics: lista([antigo()]),
+    metrics_get_post_metrics: dias([10, 111], [4, 222], [0, 999]),
+  });
+  const linha = await comparacao(page);
+  await expect(linha).toContainText("disponível");
+  await expect(linha).toContainText("222");
+  // a fonte agora diz outra coisa para o mesmo dia: vira revisão, sem linha nova
+  await page.evaluate((r) => ((window as any).zernioDeTeste.metrics_get_post_metrics = r), dias([10, 111], [4, 222], [0, 5000]));
+  await sincronizar(page);
+  await expect(linha).toHaveCount(1);
+  await expect(linha).toContainText("222");
+});
+
+test("falha na série vira erro de coleta, sem número inventado e sem derrubar o resto", async ({ page }) => {
+  await abrir(page, {
+    analytics_get_analytics: lista([antigo()]),
+    metrics_get_post_metrics: { erro: "upstream_error" },
+  });
+  await expect(page.locator(".zline").first()).toContainText("Atualizado do Zernio");
+  const linha = await comparacao(page);
+  await expect(linha).toContainText("erro de coleta");
+  await expect(linha).not.toContainText("123");
+});
+
+test("sem trava nada é gravado no histórico e o bloqueio aparece", async ({ page }) => {
+  await page.addInitScript(() => ((window as any).travaDeTeste = "fora"));
+  await abrir(page, {
+    analytics_get_analytics: lista([antigo()]),
+    metrics_get_post_metrics: dias([10, 111], [4, 222]),
+  });
+  await expect(page.locator(".zline").first()).toContainText("Atualizado do Zernio");
+  const linha = await comparacao(page);
+  await expect(page.getByRole("alert").filter({ hasText: "Histórico bloqueado" })).toBeVisible();
+  await expect(linha).toContainText("a coletar");
+  await expect(linha).not.toContainText("222");
+});
+
+test("reconsultar à mão traz a correção e mostra o original", async ({ page }) => {
+  await abrir(page, {
+    analytics_get_analytics: lista([antigo()]),
+    metrics_get_post_metrics: dias([10, 111], [4, 222]),
+  });
+  const linha = await comparacao(page);
+  await expect(linha).toContainText("222");
+  await page.evaluate((r) => ((window as any).zernioDeTeste.metrics_get_post_metrics = r), dias([10, 111], [4, 333]));
+  await linha.getByRole("button").click();
+  await page.getByRole("button", { name: "Reconsultar no Zernio" }).click();
+  await expect(page.getByText("Histórico atualizado.")).toBeVisible();
+  await expect(linha).toContainText("333");
+  await expect(page.locator(".p5k")).toContainText("original: 222 impressões");
+});

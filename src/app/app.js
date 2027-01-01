@@ -46,9 +46,20 @@ import {
   POR_CALL_TOOL,
   POR_PAGINA,
   seguidoresParaGravar,
+  LEITURAS_DE_SERIE,
+  DIAS_DE_SERIE,
+  MAX_POR_SINCRONIA,
+  coletarSerie,
+  comoPublicacao,
+  elegiveis,
+  fundirHistorico,
+  gravarComTrava,
+  temTrava,
+  somarDias,
 } from "../core";
 import { plugar } from "divino:extra";
 import { tela5k } from "./projeto5k";
+import { resumoDaTela, telaHistorico } from "./historico";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -82,6 +93,7 @@ const COLS = [
   "insights",
   "config",
   "seguidores",
+  "historico",
   "compromissos",
   "vagas",
   "shows",
@@ -319,6 +331,12 @@ const S = {
       ["comentarios_proprios", "Desses comentários, quantos são meus", "number"],
       ["patrocinado", "Impulsionado?", ["não", "sim"]],
       ["gasto", "Gasto com impulsionamento (R$)", "number"],
+      ["impulso", "Confirmação de impulsionamento", ["", "não impulsionado", "impulsionado", "só anúncio"]],
+      ["impulso_inicio", "Impulsionamento: início", "date"],
+      ["impulso_fim", "Impulsionamento: fim", "date"],
+      ["ads_origem", "Origem dos números do anúncio", ["", "relatório de anúncios"]],
+      ["ads_impressoes", "Impressões do anúncio", "number"],
+      ["ads_cliques", "Cliques do anúncio", "number"],
       ["url", "Link do post (https)"],
       ["nota", "Observações", "area"],
     ],
@@ -4778,10 +4796,12 @@ const PAGES = {
       const abas = `<div class="seg rtabs" role="group" aria-label="Subseções de métricas">${[
         ["posts", "Posts"],
         ["5k", "Projeto 5K"],
+        ["hist", "Comparar"],
       ]
         .map(([k, n]) => `<button type="button" data-a="mtab" data-id="${k}" aria-pressed="${mtab === k}">${n}</button>`)
         .join("")}</div>`;
       if (mtab === "5k") return head("Métricas do LinkedIn", zBotao()) + abas + zLine() + projeto5k();
+      if (mtab === "hist") return head("Métricas do LinkedIn", zBotao()) + abas + zLine() + comparacao();
       const days = F.dias == null ? 90 : num(F.dias),
         key = F.met || "impressoes",
         from = days ? addDays(today(), 1 - days) : "0000";
@@ -4867,6 +4887,25 @@ const zBotao = () =>
   `<button class="primary" data-a="zsync"${ZS.busy ? " disabled" : ""}>${ZS.busy ? "Atualizando…" : "Atualizar do Zernio"}</button>`;
 let mtab = "posts",
   semeando = false;
+const historicos = () => new Map(D.historico.filter((h) => h.versao).map((h) => [h.id, h]));
+function comparacao() {
+  return telaHistorico({
+    linhas: D.metricas,
+    historicos: historicos(),
+    F,
+    coleta: get("config", "coleta_historico"),
+    ocupado: ZS.busy,
+    agora: new Date(),
+    sel,
+    uniq,
+    esc,
+    br,
+    fmt,
+    pct,
+    link,
+    vazio: empty,
+  });
+}
 function projeto5k() {
   const salvo = get("config", "projeto5k");
   // só grava depois de ler a configuração, para nunca sobrescrever metas salvas
@@ -5119,7 +5158,8 @@ function render() {
 /* ---------- Zernio: métricas e agendamento ---------- */
 const ZCONTA = CONFIG.zernioConta;
 const ZOK = POR_CALL_TOOL;
-const ZLEITURA = ["posts_get_post", "accounts_get_account_health"];
+const ABA = newId();
+const ZLEITURA = ["posts_get_post", "accounts_get_account_health", ...LEITURAS_DE_SERIE];
 const ZS = { busy: false, err: "", msg: "", auto: false };
 const zRaw = (p) => {
   while (p && typeof p === "object" && !Array.isArray(p) && Object.keys(p).length === 1 && "result" in p) p = p.result;
@@ -5382,6 +5422,100 @@ async function zChecks(listed, retidos) {
   }
   return falhas;
 }
+/** Uma série por post, pela operação da v2; se ela sumir, a leitura equivalente da v1. Só leitura. */
+async function zSerie(pub, cursor) {
+  const datas = { from_date: pub.data, to_date: somarDias(pub.data, DIAS_DE_SERIE) };
+  try {
+    return await zRun("metrics_get_post_metrics", {
+      post_id: pub.zernio_id,
+      granularity: "day",
+      limit: 100,
+      ...datas,
+      ...(cursor ? { cursor } : {}),
+    });
+  } catch (e) {
+    if (!ehTrocaDeVersao(String(e?.message || ""))) throw e;
+    return zRun("analytics_get_post_timeline", { post_id: pub.zernio_id, ...datas });
+  }
+}
+const SEM_TRAVA = "a trava do banco não está disponível: nenhum histórico foi gravado";
+const gravarHistorico = (pub, serie, agora) =>
+  gravarComTrava(db.doc("historico/" + pub.id), ABA, (atual) => fundirHistorico(atual, pub, serie, agora));
+
+/** Lê e grava o histórico de uma fila de posts, contando cada desfecho. Sem trava, não consulta nem grava. */
+async function zColetar(fila, agora, falhas) {
+  const r = { gravados: 0, sem_mudanca: 0, disputas: 0, falhou: 0, restantes: 0, bloqueio: "" };
+  for (const [i, pub] of fila.entries()) {
+    try {
+      let desfecho = "trava_indisponivel";
+      if (temTrava(db.doc("historico/" + pub.id)))
+        desfecho = await gravarHistorico(pub, await coletarSerie((c) => zSerie(pub, c)), agora);
+      if (desfecho === "trava_indisponivel") {
+        r.bloqueio = SEM_TRAVA;
+        r.restantes += fila.length - i;
+        zLog("Histórico bloqueado: " + SEM_TRAVA);
+        break;
+      }
+      if (desfecho === "gravado") r.gravados++;
+      else if (desfecho === "disputa") {
+        r.disputas++;
+        zLog("Outra aba está gravando um histórico: ficou para a próxima sincronização.");
+        continue;
+      } else r.sem_mudanca++;
+      delete falhas[pub.id];
+    } catch (e) {
+      r.falhou++;
+      const erro = String(e?.message || e?.code || "erro").slice(0, 160);
+      falhas[pub.id] = { n: (falhas[pub.id]?.n || 0) + 1, em: agora.toISOString(), erro };
+      zLog(`Histórico de um post falhou: ${erro}`);
+      // limite de chamadas ou conexão: insistir agora só piora
+      if (e?.code === "rate_limited" || /rate.?limit|429/i.test(erro) || e?.code === "needs_reauth") {
+        r.restantes += fila.length - i - 1;
+        break;
+      }
+    }
+  }
+  return r;
+}
+const falhasDeHistorico = () => ({ ...(get("config", "coleta_historico")?.falhas || {}) });
+async function zHistorico() {
+  const agora = new Date(),
+    falhas = falhasDeHistorico();
+  const fila = elegiveis(D.metricas.map(comoPublicacao), historicos(), agora, MAX_POR_SINCRONIA, falhas);
+  const r = await zColetar(fila.agora, agora, falhas);
+  r.restantes += fila.restantes;
+  await save("config", "coleta_historico", { quando: agora.toISOString(), ...r, falhas });
+  return r;
+}
+/** Reconsulta pedida à mão: um post, uma consulta, mesmo depois do prazo da coleta automática. */
+async function zReconsultar(id) {
+  const linha = D.metricas.find((m) => m.id === id);
+  if (!linha?.zernio_id) return toast("Este post não tem identificador do Zernio.");
+  if (!mcp || !db) return toast(zErr({ code: "capability_disabled" }));
+  if (ZS.busy) return toast("Espere a coleta em andamento terminar.");
+  ZS.busy = true;
+  render();
+  try {
+    const falhas = falhasDeHistorico();
+    const r = await zColetar([comoPublicacao(linha)], new Date(), falhas);
+    const anterior = get("config", "coleta_historico") || {};
+    await save("config", "coleta_historico", { ...anterior, falhas, bloqueio: r.bloqueio });
+    toast(
+      r.bloqueio
+        ? "Histórico bloqueado: " + r.bloqueio
+        : r.falhou
+          ? "A consulta falhou: " + falhas[id].erro
+          : r.disputas
+            ? "Outra aba está gravando este histórico. Tente de novo em instantes."
+            : r.gravados
+              ? "Histórico atualizado."
+              : "Nada novo para guardar.",
+    );
+  } finally {
+    ZS.busy = false;
+    render();
+  }
+}
 async function zSync(manual) {
   if (ZS.busy) return;
   if (!mcp || !db || loaded.size < COLS.length) {
@@ -5401,6 +5535,7 @@ async function zSync(manual) {
     const r = await zApply(posts, !cortado);
     saude.seguidores = await zFollowers(contas);
     leuSeguidores = true;
+    const historico = await zHistorico();
     const semConferir = await zChecks(new Set(posts.filter((p) => p.status === "published").map((p) => p._id)), r.retidos);
     const ressalvas = [
       r.falhou && `${r.falhou} não salvo(s)`,
@@ -5409,6 +5544,10 @@ async function zSync(manual) {
       r.semId && `${r.semId} sem identificador, não salvo(s)`,
       r.conferir.length && `${r.conferir.length} para conferir à mão`,
       cortado && "lista de posts cortada no limite",
+      historico.falhou && `${historico.falhou} histórico(s) com erro`,
+      historico.restantes && `${historico.restantes} histórico(s) na fila`,
+      historico.disputas && `${historico.disputas} histórico(s) em disputa com outra aba`,
+      historico.bloqueio && `histórico bloqueado: ${historico.bloqueio}`,
     ].filter(Boolean);
     ZS.msg = [`${r.novos} post(s) novo(s), ${r.mudou} atualizado(s)`, ...ressalvas].join(", ");
     if (!r.falhou) await save("config", "zernio_sync", { quando: new Date().toISOString(), posts: posts.length });
@@ -5988,7 +6127,13 @@ document.addEventListener("click", async (e) => {
   else if (a === "antigos") {
     F.old = F.old ? undefined : 1;
     render();
-  } else if (a === "mtab") {
+  } else if (a === "hpost") {
+    F.h_post = id || undefined;
+    render();
+  } else if (a === "hre") zReconsultar(id);
+  else if (a === "hresumo")
+    download(`resumo-posts-${today()}.json`, JSON.stringify(resumoDaTela(D.metricas, historicos(), F, new Date()), null, 1));
+  else if (a === "mtab") {
     mtab = el.dataset.id;
     render();
   } else if (a === "radar") {

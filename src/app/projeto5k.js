@@ -128,7 +128,7 @@ export function tela5k(d, { esc, br, fmt, pct, projeto, sintetico }) {
   ${avisos.map((t) => `<div class="note">${esc(t)}</div>`).join("")}
   <div class="kpis">${indicadores}</div>
   <div class="card p5k-progs">${barra("Progresso até 5.000", d.progressoTotal, "do total de seguidores da meta")}${barra("Crescimento já conquistado", d.progressoIncremental, `do caminho de ${fmt(projeto.baseline)} até ${fmt(projeto.meta)}`)}</div>
-  <div class="card"><h2>Seguidores reais e curva planejada</h2><div class="p5k-legenda"><span><i class="p5k-l-real"></i>Real (linha cheia, ponto redondo)</span><span><i class="p5k-l-manual"></i>Registro manual (quadrado)</span><span><i class="p5k-l-plano"></i>Meta (tracejada)</span></div><div class="scroll">${grafico(d, projeto, { fmt, br })}</div><div class="small muted">Lacunas de mais de 14 dias ficam sem linha. Meses futuros mostram só a meta.</div></div>
+  <div class="card"><h2>Seguidores reais e curva planejada</h2><div class="p5k-legenda"><span><i class="p5k-l-real"></i>Real (linha cheia, ponto redondo)</span><span><i class="p5k-l-manual"></i>Registro manual (quadrado)</span><span><i class="p5k-l-plano"></i>Meta (tracejada)</span></div><div class="scroll" tabindex="0" role="region" aria-label="Gráfico de seguidores">${grafico(d, projeto, { fmt, br })}</div><div class="small muted">Lacunas de mais de 14 dias ficam sem linha. Meses futuros mostram só a meta.</div></div>
   <div class="cols">
    <div class="card"><h2>Crescimento líquido por mês</h2><div class="p5k-legenda"><span><i class="p5k-l-plano"></i>Planejado</span><span><i class="p5k-l-real"></i>Real</span></div><ul class="p5k-barras">${porMes}</ul></div>
    <div><div class="card"><h2>Ritmo por dia: necessário e observado</h2><ul class="p5k-barras">${ritmo
@@ -137,10 +137,10 @@ export function tela5k(d, { esc, br, fmt, pct, projeto, sintetico }) {
          `<li><span>${r}</span><div><i class="${v < 0 ? "p5k-queda" : c}" style="width:${(Math.abs(v ?? 0) / maiorRitmo) * 100}%"></i></div><small>${v === null ? "indisponível" : um(v)}</small></li>`,
      )
      .join("")}</ul></div>
-   <div class="card"><h2>Projeções</h2><div class="small muted">Estimativas: repetem o ritmo da janela até 31/12. Não são garantia.</div><div class="scroll"><table><thead><tr><th>Janela</th><th>Leituras usadas</th><th class="n">Por dia</th><th class="n">Em 31/12</th><th>Chega a 5.000</th></tr></thead><tbody>${janelas}</tbody></table></div></div></div>
+   <div class="card"><h2>Projeções</h2><div class="small muted">Estimativas: repetem o ritmo da janela até 31/12. Não são garantia.</div><div class="scroll" tabindex="0" role="region" aria-label="Projeções"><table><thead><tr><th>Janela</th><th>Leituras usadas</th><th class="n">Por dia</th><th class="n">Em 31/12</th><th>Chega a 5.000</th></tr></thead><tbody>${janelas}</tbody></table></div></div></div>
   </div>
   <h2>Marcos trimestrais</h2><ul class="p5k-marcos">${marcos}</ul>
-  <div class="card scroll"><h2>Mês a mês</h2><table><thead><tr><th>Mês</th><th class="n">Meta acumulada</th><th class="n">Resultado</th><th class="n">Diferença</th><th class="n">Crescimento</th><th>Situação</th></tr></thead><tbody>${tabela}</tbody></table></div>
+  <div class="card scroll" tabindex="0" role="region" aria-label="Mês a mês"><h2>Mês a mês</h2><table><thead><tr><th>Mês</th><th class="n">Meta acumulada</th><th class="n">Resultado</th><th class="n">Diferença</th><th class="n">Crescimento</th><th>Situação</th></tr></thead><tbody>${tabela}</tbody></table></div>
   <div class="small muted">Última atualização oficial: ${d.oficial ? `${br(d.oficial.data)} (${!d.defasagem ? "hoje" : d.defasagem === 1 ? "ontem" : `há ${d.defasagem} dias`})` : "nenhuma ainda"}. Metas na versão ${projeto.versoes.at(-1).versao}.</div>
  </section>`;
 }

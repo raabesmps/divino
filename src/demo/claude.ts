@@ -19,6 +19,8 @@ function banco() {
   const ouvintes = new Map<string, Set<() => void>>();
   const col = (c: string) => tab.get(c) ?? tab.set(c, new Map()).get(c)!;
   const avisa = (c: string) => ouvintes.get(c)?.forEach((f) => f());
+  // imita a trava do ambiente real: só o mesmo dono renova, e ela vence sozinha
+  const travas = new Map<string, { dono: string; ate: number }>();
   return {
     doc(caminho: string) {
       const [c, id] = caminho.split("/");
@@ -27,6 +29,14 @@ function banco() {
         set: async (x: Record<string, unknown>) => {
           col(c).set(id, copia(x));
           avisa(c);
+        },
+        acquire: async ({ holder, ttlMs = 30_000 }: { holder: string; ttlMs?: number }) => {
+          // os testes de tela derrubam a trava por aqui
+          if ((window as any).travaDeTeste === "fora") throw erro("unavailable", "Queda simulada da trava.");
+          const t = travas.get(caminho);
+          if (t && t.dono !== holder && t.ate > Date.now()) return { acquired: false };
+          travas.set(caminho, { dono: holder, ate: Date.now() + ttlMs });
+          return { acquired: true };
         },
         delete: async () => {
           col(c).delete(id);

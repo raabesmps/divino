@@ -17,8 +17,14 @@ export const FERRAMENTAS_ZERNIO = [
   { v1: "posts_get_post", v2: "get_post", via: "call_tool" },
 ] as const;
 
+/** Série diária de um post (E3): a operação da v2 que o conector atual já atende, e a leitura da v1. */
+export const LEITURAS_DE_SERIE = ["metrics_get_post_metrics", "analytics_get_post_timeline"];
+
 /** O que pode ser chamado por `call_tool`: nada fora desta lista passa. */
-export const POR_CALL_TOOL: string[] = FERRAMENTAS_ZERNIO.filter((f) => f.via === "call_tool").map((f) => f.v1);
+export const POR_CALL_TOOL: string[] = [
+  ...FERRAMENTAS_ZERNIO.filter((f) => f.via === "call_tool").map((f) => f.v1),
+  ...LEITURAS_DE_SERIE,
+];
 
 export const ehTrocaDeVersao = (mensagem: string) =>
   /unknown tool|no such tool|tool [^.]{0,60}(not found|does not exist)/i.test(mensagem);

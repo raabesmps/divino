@@ -220,3 +220,59 @@ test.describe("Projeto 5K", () => {
     expect((await ler(page, "config/projeto5k")).meta).toBe(6000);
   });
 });
+
+test.describe("Comparar posts", () => {
+  const abrir = async (page: import("@playwright/test").Page) => {
+    await page.goto("/#metricas");
+    await page.getByRole("button", { name: "Comparar", exact: true }).click();
+    return page.getByRole("region", { name: "Comparação de posts" });
+  };
+
+  test("compara na mesma idade, mostra situações e abre o detalhe", async ({ page }) => {
+    const tela = await abrir(page);
+    await expect(tela).toContainText("Dados sintéticos");
+    await expect(tela).toContainText("têm número em D+7");
+    await expect(tela).toContainText("erro de coleta");
+    await expect(tela).toContainText("sem cobertura histórica");
+    await page.getByRole("combobox", { name: "Idade do post" }).selectOption("d28");
+    await expect(tela).toContainText("pendente");
+    await page.getByRole("combobox", { name: "Distribuição" }).selectOption("misto");
+    await expect(tela.getByRole("region", { name: "Posts na mesma idade" }).getByRole("row")).toHaveCount(2);
+    await tela.getByRole("region", { name: "Posts na mesma idade" }).getByRole("button").click();
+    await expect(tela).toContainText("custo por clique pago");
+    await expect(tela).toContainText("Impressões dia a dia");
+    await tela.getByRole("button", { name: "Fechar" }).click();
+    await expect(tela).not.toContainText("Impressões dia a dia");
+  });
+
+  test("baixa o resumo estruturado", async ({ page }) => {
+    const tela = await abrir(page);
+    const baixa = page.waitForEvent("download");
+    await tela.getByRole("button", { name: "Baixar resumo" }).click();
+    const caminho = await (await baixa).path();
+    const resumo = JSON.parse((await import("node:fs")).readFileSync(caminho, "utf8"));
+    expect(resumo.corte).toBe("d7");
+    expect(resumo.medidos).toBeLessThanOrEqual(resumo.elegiveis);
+  });
+
+  for (const width of [1280, 390])
+    test(`em inglês não sobra texto sem tradução na comparação e no detalhe: ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/en/#metricas");
+      await page.locator('[data-a="mtab"][data-id="hist"]').click();
+      const posts = page.locator('.p5k [data-a="hpost"][aria-expanded]');
+      const total = await posts.count();
+      for (let i = 0; i < total; i++) {
+        await posts.nth(i).click();
+        await expect(page.locator('[data-a="hre"]')).toBeVisible();
+      }
+      expect(await page.evaluate(() => [...(window as any).semTraducao])).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+
+  test("cabe no celular", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await abrir(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});

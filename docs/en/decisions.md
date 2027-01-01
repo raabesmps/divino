@@ -81,3 +81,11 @@ Short records: the context, the choice and what it costs.
 **Context.** Tracking the road to 5,000 followers needs goals, results and projections on one screen.
 **Decision.** Stay on the `seguidores` and `config` collections, calculate in `src/core/projeto5k.ts` and show missing data as unavailable, with no interpolation.
 **Cost.** Weeks without a reading stay empty, and projections only appear after a few days of data.
+
+## 14. Snapshots come from the daily series, not from the current reading
+
+D+1, D+7 and D+28 are stored only with that day's value in the source series. If the day is missing, the post has no number. Filling it with the current reading would give a complete and false history.
+
+## 15. One history document per post, written under a lease
+
+The database has no transactions. One document per snapshot would avoid the lease but multiply documents and backups; one per post, with a short lease and a reread, keeps the original untouched.
