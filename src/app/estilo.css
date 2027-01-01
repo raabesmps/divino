@@ -4040,3 +4040,87 @@ pre.imp {
   gap: 8px;
   margin: 8px 0;
 }
+
+/* ---------- editor guiado ---------- */
+.passos {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.passos li {
+  border-top: 4px solid var(--line);
+  padding-top: 6px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink2);
+}
+.passos li.done {
+  border-color: var(--brand);
+}
+.passos li.now {
+  border-color: var(--gold);
+  color: inherit;
+  font-weight: 700;
+}
+.resumo {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.textos {
+  margin-top: 14px;
+}
+.textos .barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.textos .tabs:has(button:only-child) {
+  visibility: hidden;
+}
+.textos .preview {
+  position: static;
+}
+.materiais h3 {
+  margin: 16px 0 6px;
+}
+.anexo .row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sched {
+  scroll-margin-top: 12px;
+}
+.outras {
+  margin: 10px 0;
+}
+.dock .principal {
+  flex: 1;
+  font-size: 16px;
+  padding-block: 10px;
+}
+.week7 .edp > a {
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .passos li:not(.now) {
+    font-size: 0;
+  }
+  .passos {
+    grid-template-columns: repeat(5, minmax(12px, auto));
+  }
+  .passos li.now {
+    white-space: nowrap;
+  }
+}
+/* checklist do editor: uma coluna, para ler de cima para baixo */
+.materiais .ed-mat {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 560px;
+}

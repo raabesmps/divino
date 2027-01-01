@@ -72,14 +72,14 @@ test("alterar conteúdo aprovado derruba a aprovação", async ({ page }) => {
   await dialogo(page).getByRole("button", { name: "Medium" }).click();
   await dialogo(page).locator('textarea[name="medium"]').fill("Outro artigo.");
   await dialogo(page).getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(dialogo(page).getByRole("button", { name: "✓ Aprovar texto" })).toBeVisible();
+  await expect(dialogo(page).getByRole("button", { name: "Aprovar texto e continuar" })).toBeVisible();
 });
 
 test("marcar material não mexe na aprovação", async ({ page }) => {
   await abrirPost(page, "Como escolhi a fila");
   await dialogo(page).locator('[data-mat="capa"]').selectOption("ok");
   await expect(dialogo(page).locator('[data-mat="capa"]')).toHaveValue("ok");
-  await expect(dialogo(page).getByRole("button", { name: "✓ Aprovar texto" })).toHaveCount(0);
+  await expect(dialogo(page).getByRole("button", { name: "Aprovar texto e continuar" })).toHaveCount(0);
 });
 
 test("adiar exige motivo; agendado não se cancela por aqui", async ({ page }) => {

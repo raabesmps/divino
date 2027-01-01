@@ -16,3 +16,4 @@ export * from "./avaliacoes";
 export * from "./sha256";
 export * from "./contrato";
 export * from "./importacao";
+export * from "./fluxo";

@@ -97,6 +97,7 @@ test("o editor de post abre com a prévia", async ({ page }) => {
   page.on("pageerror", (e) => erros.push(e.message));
   await page.goto("/#pauta");
   await page.locator('main [data-a="texto"]').first().click();
+  await page.locator("#dlg").getByText("Prévia do texto", { exact: true }).click();
   await expect(page.locator("#dlg .preview")).toBeVisible();
   expect(erros).toEqual([]);
 });
