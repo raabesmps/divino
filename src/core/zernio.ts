@@ -20,10 +20,14 @@ export const FERRAMENTAS_ZERNIO = [
 /** Série diária de um post (E3): a operação da v2 que o conector atual já atende, e a leitura da v1. */
 export const LEITURAS_DE_SERIE = ["metrics_get_post_metrics", "analytics_get_post_timeline"];
 
+/** Lista dos agendados, só leitura: mostra no calendário o que foi agendado fora do painel. */
+export const LEITURA_DE_AGENDADOS = "posts_list_posts";
+
 /** O que pode ser chamado por `call_tool`: nada fora desta lista passa. */
 export const POR_CALL_TOOL: string[] = [
   ...FERRAMENTAS_ZERNIO.filter((f) => f.via === "call_tool").map((f) => f.v1),
   ...LEITURAS_DE_SERIE,
+  LEITURA_DE_AGENDADOS,
 ];
 
 export const ehTrocaDeVersao = (mensagem: string) =>

@@ -6,7 +6,7 @@
 
 Nine agents research, read and organize. I make the calls: nothing reaches my calendar or social media without a click from me. This repository shows what the AI may do alone, where code holds it back and what happens when something goes down.
 
-**[Open the demo](https://raabesmps.github.io/divino/en/)** · [The 10 decisions](docs/en/decisions.md) · [Architecture](docs/en/architecture.md) · [What is proven so far](docs/en/measurement.md)
+**[Open the demo](https://raabesmps.github.io/divino/en/)** · [The 10 decisions](docs/en/decisions.md) · [Architecture](docs/en/architecture.md) · [What is proven so far](docs/en/measurement.md) · [Editorial operation](docs/en/editorial-operation.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/today-dark.png">
@@ -88,8 +88,8 @@ What each one reads, writes and decides alone is in the [agent profiles](docs/en
 
 | Question | Status |
 | --- | --- |
-| Do the rules work? | Yes: 193 tests |
-| Does the interface work in both languages, on desktop and mobile? | Yes: 42 browser tests |
+| Do the rules work? | Yes: 224 tests |
+| Does the interface work in both languages, on desktop and mobile? | Yes: 51 browser tests |
 | Does Muricy understand requests? | **I don't know yet.** The 24 cases are ready but have not run against a model |
 | How much does each agent work per week? | Measured: runs and minutes, by the platform's clock |
 | How much does it cost per month? | **Can't be measured.** I tested it on 30 December 2026: scheduled tasks don't report the tokens they use |

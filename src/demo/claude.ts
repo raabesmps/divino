@@ -139,6 +139,23 @@ function agentes() {
 export function claudeDeMentira() {
   const cal = agenda(),
     trig = agentes();
+  // um post agendado direto no Zernio, sem rascunho no painel
+  const agendadosDeFora = () => {
+    const quando = new Date(Date.now() + 9 * 864e5);
+    quando.setUTCHours(15, 30, 0, 0);
+    return {
+      posts: [
+        {
+          _id: "demo-externo-1",
+          status: "scheduled",
+          content: "Aviso agendado direto no Zernio",
+          scheduledFor: quando.toISOString(),
+          platforms: [{ platform: "linkedin", scheduledFor: quando.toISOString() }],
+        },
+      ],
+      pagination: { pages: 1 },
+    };
+  };
   const mcp = {
     async callTool(servidor: string, ferramenta: string, args: any) {
       await new Promise((r) => setTimeout(r, 120));
@@ -154,6 +171,7 @@ export function claudeDeMentira() {
         const ontem = dados.seguidores!.at(-1)!;
         return { payload: { stats: { [args.account_ids]: [{ date: ontem.data, followers: ontem.total }] }, accounts: [] } };
       }
+      if (ferramenta === "call_tool" && args?.name === "posts_list_posts") return { payload: agendadosDeFora() };
       if (ferramenta === "call_tool" && args?.name === "accounts_get_account_health")
         return { payload: { tokenStatus: { valid: true, expiresAt: new Date(Date.now() + 45 * 864e5).toISOString() } } };
       throw erro("tool_error", "Na demonstração nada é enviado para redes sociais.");

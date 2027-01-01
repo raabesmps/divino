@@ -545,3 +545,51 @@ dados.config.push({
   ate: d(15),
   itens: [...agendaOficial.map(guardar("oficial")), ...agendaEntrevistas.map(guardar("Entrevistas"))],
 });
+
+// Operação editorial: tudo sintético, só para a demonstração.
+dados.ideias!.push(
+  {
+    id: "banco1",
+    codigo: "I-0001",
+    titulo: "Exemplo: como uma fila evita cobrança em dobro",
+    resumo: "Mini-aula inventada para mostrar o banco de ideias.",
+    tipo: "mercado",
+    status: "novo",
+    etapa: "selecionada",
+    pilar: "Mini-aulas técnicas",
+    categoria: "mini-aula",
+    formato: "carrossel",
+    canal: "linkedin",
+    idioma: "pt",
+    prioridade: "alta",
+    serie: "Exemplo de série",
+    dia_sugerido: d(3),
+    hora_planejada: "08:30",
+    criado: d(-1),
+  },
+  {
+    id: "banco2",
+    codigo: "I-0002",
+    titulo: "Exemplo: o que um devlog pode contar",
+    resumo: "Outra ideia inventada.",
+    tipo: "mercado",
+    status: "novo",
+    etapa: "ideia",
+    pilar: "Projetos autorais e construção em público",
+    prioridade: "média",
+    dia_sugerido: d(9),
+    criado: d(-1),
+  },
+);
+dados.experimentos = [
+  {
+    id: "exemplo",
+    titulo: "Exemplo: abrir com pergunta",
+    hipotese: "Abrir com uma pergunta aumenta os comentários.",
+    inicio: d(-20),
+    fim: d(10),
+    variavel: "Estilo de abertura",
+    indicador: "impressoes",
+    posts: ["r1", "r2"],
+  },
+];
