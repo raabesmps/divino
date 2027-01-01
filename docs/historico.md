@@ -59,7 +59,7 @@ Nada é gravado sem a trava do documento (`ref.acquire`, 30 s). O painel pega a 
 | Trava indisponível | A coleta de histórico para, sem consultar o restante, e o bloqueio aparece na tela |
 | Erro | Inclusive leitura vinda do cache e falha ao gravar |
 
-Conferido em 01/01/2027 no ambiente real do Claude, em artefato de teste separado, com banco próprio e o mesmo contrato de execução do painel (0.2.99):
+Conferido em 01/01/2027 no ambiente real do Claude, em artefato de teste separado, com banco próprio e o mesmo contrato de execução (0.2.99) e a mesma regra de acesso do painel (só admin):
 
 - o `acquire` existe, e não cria o documento;
 - segunda pessoa (`holder`) é recusada enquanto a trava vale; a mesma renova;

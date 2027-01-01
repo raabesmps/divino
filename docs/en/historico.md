@@ -34,7 +34,7 @@ Collection `historico`, one document per post: source ids, publication date, up 
 
 Nothing is written without the document lease (`ref.acquire`, 30 s): acquire, reread, merge, renew, write. Outcomes: saved, unchanged, contended (left for next time), lease unavailable (history collection stops and the block is shown) and error, including a read served from cache.
 
-Checked on 1 January 2027 in the real Claude environment, in a separate test artifact with its own database and the panel's runtime contract (0.2.99): `acquire` exists and creates no document; another holder is refused while it is valid; the same holder renews; it survives a write and a failed write, and a failed write changes nothing; it expires; in six simultaneous races only one side won each. Across two tabs (contract 0.2.114) the second was refused, then served after expiry.
+Checked on 1 January 2027 in the real Claude environment, in a separate test artifact with its own database and the panel's runtime contract (0.2.99) and access rule (admin only): `acquire` exists and creates no document; another holder is refused while it is valid; the same holder renews; it survives a write and a failed write, and a failed write changes nothing; it expires; in six simultaneous races only one side won each. Across two tabs (contract 0.2.114) the second was refused, then served after expiry.
 
 Limits: the lease is **cooperative** (a write without it is accepted) and there are no transactions. It protects the panel's own tabs from each other. The simultaneous races ran within one tab.
 
