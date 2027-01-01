@@ -581,6 +581,31 @@ dados.ideias!.push(
     criado: d(-1),
   },
 );
+dados.recomendacoes = [
+  {
+    id: "exemplo",
+    data: d(-3),
+    acao: "Exemplo: repetir a abertura com pergunta",
+    fundamentacao: "Exemplo inventado para a demonstração.",
+    indicadores: "engajamento em D+7",
+    limitacoes: "amostra pequena",
+    prioridade: "média",
+    responsavel: "Raabe",
+    situacao: "proposta",
+    decisao: "",
+  },
+];
+dados.perfil = [
+  {
+    id: "headline",
+    status: "melhorar",
+    prioridade: "alta",
+    observacao: "Exemplo: deixar o posicionamento mais claro.",
+    ultima_verificacao: d(-7),
+    proxima_revisao: d(21),
+    historico: [{ em: d(-7), status: "melhorar", observacao: "Exemplo: deixar o posicionamento mais claro." }],
+  },
+];
 dados.experimentos = [
   {
     id: "exemplo",

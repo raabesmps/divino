@@ -12,3 +12,4 @@ export * from "./zernio";
 export * from "./projeto5k";
 export * from "./historico";
 export * from "./editorial";
+export * from "./avaliacoes";

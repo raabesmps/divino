@@ -6,7 +6,7 @@
 
 Nove agentes pesquisam, leem e organizam. Quem decide sou eu: nada vai para a agenda ou para as redes sem um clique meu. Este repositório mostra o que a IA pode fazer sozinha, onde o código a segura e o que acontece quando algo cai.
 
-**[Abrir a demonstração](https://raabesmps.github.io/divino/)** · [As 10 decisões](docs/decisoes/README.md) · [Arquitetura](docs/arquitetura.md) · [O que já tem prova](docs/medicao.md) · [Operação editorial](docs/operacao-editorial.md)
+**[Abrir a demonstração](https://raabesmps.github.io/divino/)** · [As 10 decisões](docs/decisoes/README.md) · [Arquitetura](docs/arquitetura.md) · [O que já tem prova](docs/medicao.md) · [Operação editorial](docs/operacao-editorial.md) · [Operação estratégica](docs/operacao-estrategica.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/hoje-escuro.png">
@@ -88,8 +88,8 @@ O que cada um lê, grava e decide sozinho está na [ficha dos agentes](docs/agen
 
 | Pergunta | Estado |
 | --- | --- |
-| As regras funcionam? | Sim: 224 testes |
-| A tela funciona nas duas línguas, no computador e no celular? | Sim: 51 testes no navegador |
+| As regras funcionam? | Sim: 234 testes |
+| A tela funciona nas duas línguas, no computador e no celular? | Sim: 56 testes no navegador |
 | A Muricy entende os pedidos? | **Ainda não sei.** Os 24 casos estão prontos, mas não rodaram contra um modelo |
 | Quanto cada agente trabalha por semana? | Medido: execuções e minutos, pelo relógio da plataforma |
 | Quanto custa por mês? | **Não dá para medir.** Testei em 30/12/2026: as tarefas agendadas não informam os tokens gastos |
