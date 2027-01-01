@@ -8,6 +8,7 @@ import { lerExperimentos, resultadoDoExperimento } from "./editorial";
 import {
   AMOSTRA_MINIMA,
   acumulado,
+  anuncio,
   comparar,
   distribuicao,
   estatistica,
@@ -88,6 +89,43 @@ export interface Dados {
   historicos: Map<string, Historico>;
   experimentos: Obj[];
   configExperimento?: Obj | null;
+  /** Quando o painel leu o Zernio pela última vez: é a referência destes números. */
+  sincronizado_em?: string;
+}
+
+/** Só entram os marcos cujo dia de referência já tinha chegado na data de corte. */
+export function historicosAte(historicos: Map<string, Historico>, corte: string) {
+  return new Map(
+    [...historicos].map(([id, h]) => [
+      id,
+      { ...h, snapshots: Object.fromEntries(Object.entries(h.snapshots ?? {}).filter(([, s]) => s!.referencia <= corte)) },
+    ]),
+  );
+}
+
+/** Dia em que um marco do post já podia ser lido, em relação ao corte. */
+const cabeNoCorte = (data: string, dias: number, corte: string, hoje: string) => {
+  const referencia = somarDias(data, dias);
+  return referencia <= corte && referencia < hoje;
+};
+
+/**
+ * Só o que veio do próprio anúncio. O agregado do post nunca completa o que falta aqui, e o
+ * investimento só vale com a origem informada.
+ */
+export function metricasDeAnuncio(linhas: Obj[]) {
+  const declarados = linhas.filter((l) => ["pago", "misto"].includes(distribuicao(l)) || l.ads_origem);
+  const verificados = declarados.map(anuncio).filter((a) => a !== null);
+  const impressoes = somar(declarados.map((l) => anuncio(l)?.impressoes ?? null));
+  const cliques = somar(declarados.map((l) => anuncio(l)?.cliques ?? null));
+  return {
+    posts_com_anuncio_declarado: declarados.length,
+    com_dados_do_anuncio: verificados.length,
+    sem_dados_do_anuncio: declarados.length - verificados.length,
+    impressoes,
+    cliques,
+    investimento_confirmado: somar(declarados.map((l) => (l.ads_origem ? medida(l.gasto) : null))),
+  };
 }
 
 const GRUPOS = ["organico", "pago", "misto", "desconhecido"] as const;
@@ -151,17 +189,21 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
   const linhas = d.metricas.filter((m) => ehData(m.data) && m.data >= periodo.inicio && m.data <= ate);
   const diasCorridos = ate >= periodo.inicio ? diasEntre(periodo.inicio, ate) + 1 : 0;
   const filtro = { de: periodo.inicio, ate };
-  const d7 = comparar(d.metricas, d.historicos, "d7", filtro, agora);
+  const noCorte = historicosAte(d.historicos, ate);
+  const d7 = comparar(d.metricas, noCorte, "d7", filtro, agora);
   const pilar = new Map(d.rascunhos.map((r) => [r.id, r.pilar]));
 
   const porGrupo = GRUPOS.map((grupo) => {
     const doGrupo = linhas.filter((l) => distribuicao(l) === grupo);
-    const numeros = doGrupo.map(acumulado);
+    // nos posts só de anúncio o agregado não é resultado comprovado: eles ficam em “anúncios”
+    const pago = grupo === "pago";
+    const numeros = pago ? [] : doGrupo.map(acumulado);
     // quem ainda não tem número entra na contagem: assim o grupo aparece como inconclusivo
-    const medidos = d7.itens.filter((i) => i.distribuicao === grupo);
+    const medidos = pago ? [] : d7.itens.filter((i) => i.distribuicao === grupo);
     return {
       grupo,
       publicacoes: doGrupo.length,
+      totais_agregados_validos: !pago,
       totais: Object.fromEntries(SOMAS.map(([k]) => [k, somar(numeros.map((n) => n[k]))])) as Record<
         (typeof SOMAS)[number][0],
         ReturnType<typeof somar>
@@ -173,18 +215,25 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
   }).filter((g) => g.publicacoes);
 
   const cobertura = (["d1", "d7", "d28"] as const).map((marco) => {
-    const c = comparar(d.metricas, d.historicos, marco, filtro, agora);
-    return { marco, medidos: c.medidos, elegiveis: c.elegiveis, publicacoes: c.itens.length };
+    const dias = Number(marco.slice(1));
+    const c = comparar(d.metricas, noCorte, marco, filtro, agora);
+    const elegiveis = c.itens.filter((i) => cabeNoCorte(i.linha.data, dias, ate, hoje));
+    return {
+      marco,
+      medidos: elegiveis.filter((i) => i.metricas).length,
+      elegiveis: elegiveis.length,
+      publicacoes: c.itens.length,
+    };
   });
 
   const posts = linhas
     .map((l) => {
-      const item = d7.itens.find((i) => i.linha.id === l.id);
+      const item = distribuicao(l) === "pago" ? undefined : d7.itens.find((i) => i.linha.id === l.id);
       return {
         data: l.data as string,
         titulo: String(l.titulo ?? ""),
         distribuicao: distribuicao(l),
-        seguidores_atribuidos: acumulado(l).seguidores_atribuidos,
+        seguidores_atribuidos: distribuicao(l) === "pago" ? null : acumulado(l).seguidores_atribuidos,
         impressoes_d7: item?.metricas?.impressoes ?? null,
         engajamento_d7: item?.metricas ? indicadores(item.metricas).engajamento_impressoes : null,
       };
@@ -194,7 +243,7 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
   const experimentos = lerExperimentos(d.experimentos, d.configExperimento, hoje)
     .filter((e) => e.inicio && e.inicio <= periodo.fim && (e.fim || e.inicio) >= periodo.inicio)
     .map((e) => {
-      const r = resultadoDoExperimento(e, d.rascunhos, d.metricas, d.historicos, "d7", agora);
+      const r = resultadoDoExperimento(e, d.rascunhos, d.metricas, noCorte, "d7", agora);
       return {
         id: e.id,
         titulo: e.titulo,
@@ -211,9 +260,17 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
       };
     });
 
-  const investimento = somar(
-    linhas.filter((l) => l.ads_origem || distribuicao(l) !== "organico").map((l) => (l.ads_origem ? medida(l.gasto) : null)),
+  const anuncios = metricasDeAnuncio(linhas);
+  const lidas = linhas
+    .map((l) => String(l.medido_em ?? "").slice(0, 10))
+    .filter(ehData)
+    .sort();
+  const leitura_das_metricas = { de: lidas[0] ?? null, ate: lidas.at(-1) ?? null, posts_com_data: lidas.length };
+  const depois_do_corte = (["d1", "d7", "d28"] as const).reduce(
+    (n, m) => n + linhas.filter((l) => (d.historicos.get(l.id)?.snapshots?.[m]?.referencia ?? "") > ate).length,
+    0,
   );
+  const manuais = leituras.filter((l) => l.origem === "manual" && l.data >= periodo.inicio).length;
 
   const meses = [...new Set(leituras.filter((l) => l.data >= periodo.inicio).map((l) => l.data.slice(0, 7)))].map((mes) => {
     const fim = leituras.filter((l) => l.data.startsWith(mes)).at(-1)!;
@@ -222,15 +279,24 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
   });
 
   const ausentes: string[] = SOMAS.filter(([k]) => porGrupo.every((g) => g.totais[k].total === null)).map(([, n]) => n);
+  if (anuncios.sem_dados_do_anuncio) ausentes.push("Dados de anúncio");
   if (!inicial) ausentes.push("Seguidores iniciais");
   if (!final) ausentes.push("Seguidores finais");
   const limitacoes = [
-    "Os totais são os números acumulados de cada post até agora, e os posts têm idades diferentes.",
+    "Os totais são da coorte de publicações do período: o acumulado observado até a leitura, não o resultado exato na data de corte.",
     "Medianas comparam a mesma idade (D+7) e exigem pelo menos cinco valores.",
     "Grupos mistos, pagos ou desconhecidos não são evidência de desempenho orgânico.",
     "Diferença observada não é causa.",
     "Envios não são fornecidos pelo Zernio.",
   ];
+  if (leitura_das_metricas.ate && leitura_das_metricas.ate > ate)
+    limitacoes.push("As métricas foram lidas depois da data de corte: a fonte não permite reconstruir o acumulado daquele dia.");
+  if (linhas.length && leitura_das_metricas.posts_com_data < linhas.length)
+    limitacoes.push("Há posts sem data de leitura das métricas.");
+  if (depois_do_corte) limitacoes.push(`${depois_do_corte} snapshot(s) posterior(es) ao corte não entram neste fechamento.`);
+  if (porGrupo.some((g) => g.grupo === "pago"))
+    limitacoes.push("Posts só de anúncio não têm totais agregados: valem apenas os dados do próprio anúncio.");
+  if (manuais) limitacoes.push("Há registro manual de seguidores no período.");
   if (periodo.fim > hoje) limitacoes.push("O período ainda não terminou: os números são parciais.");
   if (crescimento === null) limitacoes.push("Sem duas leituras de seguidores no período, o crescimento fica indisponível.");
   if (!porGrupo.find((g) => g.grupo === "organico" && g.publicacoes >= AMOSTRA_MINIMA))
@@ -242,6 +308,11 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
   return {
     periodo: { ...periodo },
     calculado_ate: ate,
+    calculado_em: agora.toISOString(),
+    sincronizado_em: d.sincronizado_em || null,
+    sintetico: d.seguidores.some((x) => x.sintetico) || linhas.some((x) => x.sintetico),
+    leitura_das_metricas,
+    snapshots_apos_o_corte: depois_do_corte,
     curva: { versao: curva.versao, de: curva.de, motivo: curva.motivo },
     seguidores: {
       inicial: inicial && { data: inicial.data, total: inicial.total, origem: inicial.origem },
@@ -258,7 +329,8 @@ export function indicadoresDoPeriodo(d: Dados, periodo: Periodo, agora: Date, ho
     posts,
     cobertura,
     experimentos,
-    investimento_confirmado: investimento,
+    investimento_confirmado: anuncios.investimento_confirmado,
+    anuncios,
     evolucao_mensal: meses,
     ausentes,
     limitacoes,
@@ -470,8 +542,102 @@ export function pacoteDoCadinho(i: Indicadores) {
     formatos_com_evidencia: comEvidencia(organico?.por_formato ?? []),
     inconclusivo: semAmostra,
     experimentos: i.experimentos,
+    cobertura: i.cobertura,
+    observacoes_validas: Object.fromEntries(
+      i.grupos.map((g) => [
+        g.grupo,
+        {
+          publicacoes: g.publicacoes,
+          com_impressoes: g.totais.impressoes.observacoes,
+          com_d7: i.posts.filter((p) => p.distribuicao === g.grupo && p.impressoes_d7 !== null).length,
+        },
+      ]),
+    ),
+    atualidade: {
+      calculado_em: i.calculado_em,
+      sincronizado_em: i.sincronizado_em,
+      seguidores_lidos_em: s.final?.data ?? null,
+      metricas_lidas: i.leitura_das_metricas,
+    },
+    anuncios: i.anuncios,
     ausentes: i.ausentes,
     limitacoes: i.limitacoes,
+  };
+}
+
+/* ---------- fechamento das espontâneas ---------- */
+export const ID_DO_FECHAMENTO = "avaliacao-experimento";
+
+/**
+ * Os números do experimento das publicações espontâneas, prontos. Fica “pendente” do último dia em
+ * diante, até a avaliação existir: não depende de a tarefa rodar numa data exata.
+ */
+export function fechamentoDasEspontaneas(d: Dados, insights: Obj[], agora: Date, hoje: string) {
+  const c = d.configExperimento;
+  if (!c || !ehData(c.inicio) || !ehData(c.fim)) return null;
+  const [inicio, fim] = [c.inicio as string, c.fim as string];
+  const ate = fim < hoje ? fim : hoje;
+  const linhas = d.metricas.filter((m) => ehData(m.data) && m.data >= inicio && m.data <= ate);
+  const validas = linhas.filter((l) => distribuicao(l) !== "pago");
+  const d7 = comparar(validas, historicosAte(d.historicos, ate), "d7", {}, agora);
+  const grupo = (nome: string, quais: (l: Obj) => boolean) => {
+    const itens = d7.itens.filter((i) => quais(i.linha));
+    const de = (f: (m: NonNullable<ItemComparado["metricas"]>) => number | null) =>
+      estatistica(itens.map((i) => (i.metricas ? f(i.metricas) : null)));
+    return {
+      nome,
+      posts: itens.length,
+      impressoes_d7: de((m) => m.impressoes),
+      engajamento_d7: de((m) => indicadores(m).engajamento_impressoes),
+      salvamentos_d7: de((m) => m.salvamentos),
+      compartilhamentos_d7: de((m) => m.compartilhamentos),
+    };
+  };
+  const esp = (l: Obj) => l.categoria === "espontânea";
+  const valores = (k: string) => [...new Set(validas.map((l) => String(l[k] || "")).filter(Boolean))].sort();
+  const grupos = [
+    grupo("editorial", (l) => !esp(l)),
+    grupo("espontânea", esp),
+    ...valores("subtipo").map((t) => grupo("espontânea: " + t, (l) => esp(l) && l.subtipo === t)),
+    ...valores("formato").map((t) => grupo("formato: " + t, (l) => l.formato === t)),
+  ].filter((g) => g.posts);
+  const leituras = lerLeituras(d.seguidores, { ...d.projeto, baselineData: inicio }, ate);
+  const semanas = [];
+  for (let de = inicio; de <= ate; de = somarDias(de, 7)) {
+    const fimDaSemana = somarDias(de, 6) < ate ? somarDias(de, 6) : ate;
+    const posts = validas.filter((l) => l.data >= de && l.data <= fimDaSemana);
+    semanas.push({
+      inicio: de,
+      fim: fimDaSemana,
+      posts: posts.length,
+      impressoes_observadas: somar(posts.map((l) => acumulado(l).impressoes)),
+      seguidores: leituras.filter((l) => l.data >= de && l.data <= fimDaSemana).at(-1)?.total ?? null,
+    });
+  }
+  const [primeira, ultima] = [leituras[0], leituras.at(-1)];
+  return {
+    situacao: insights.some((x) => x.id === ID_DO_FECHAMENTO)
+      ? "concluido"
+      : hoje >= fim
+        ? "pendente"
+        : ("em_andamento" as string),
+    inicio,
+    fim,
+    numeros_ate: ate,
+    seguidores: {
+      inicial: primeira ? { data: primeira.data, total: primeira.total, origem: primeira.origem } : null,
+      final: ultima ? { data: ultima.data, total: ultima.total, origem: ultima.origem } : null,
+    },
+    grupos,
+    semanas,
+    posts_so_de_anuncio_fora: linhas.length - validas.length,
+    checkins: (c.checkins ?? []) as Obj[],
+    limitacoes: [
+      "Medianas usam D+7 e exigem cinco valores.",
+      "Posts publicados há menos de sete dias ainda não têm D+7.",
+      "Crescimento de seguidores não é atribuível a uma modalidade.",
+      "Semanas de Natal e Ano Novo distorcem a comparação.",
+    ],
   };
 }
 
@@ -479,10 +645,7 @@ export function pacoteDoCadinho(i: Indicadores) {
 export const VERSAO_DO_RELATORIO = 1;
 
 /** Só entram os campos listados: nada de token, configuração, texto de post ou backup. */
-export function montarRelatorio(
-  i: Indicadores,
-  extra: { agora: Date; sincronizado_em: string; recomendacoes: Obj[]; avaliacao?: Avaliacao | null },
-) {
+export function montarRelatorio(i: Indicadores, extra: { agora: Date; recomendacoes: Obj[]; avaliacao?: Avaliacao | null }) {
   const a = extra.avaliacao;
   const recomendacoes = extra.recomendacoes
     .filter((r) => r.data >= i.periodo.inicio && r.data <= i.periodo.fim)
@@ -500,13 +663,19 @@ export function montarRelatorio(
   return {
     identificador: "rel-" + (a?.id ?? i.periodo.id),
     versao_do_formato: VERSAO_DO_RELATORIO,
+    dados_sinteticos: i.sintetico,
     revisao_da_avaliacao: a?.versao ?? null,
     situacao_da_avaliacao: a?.status ?? null,
-    periodo: i.periodo,
+    periodo_de_publicacao: i.periodo,
+    data_de_corte: i.calculado_ate,
+    indicadores_calculados_em: i.calculado_em,
+    leitura_das_metricas: i.leitura_das_metricas,
+    natureza_dos_totais: "coorte de publicações: acumulado observado até a leitura",
+    origem_dos_seguidores: { inicial: i.seguidores.inicial?.origem ?? null, final: i.seguidores.final?.origem ?? null },
     gerado_em: extra.agora.toISOString(),
     versao_da_curva: i.curva.versao,
     fonte: "Seguidores e posts: Zernio, com registros manuais identificados",
-    ultima_sincronizacao: extra.sincronizado_em || null,
+    sincronizacao_dos_indicadores: i.sincronizado_em,
     indicadores: {
       seguidores: i.seguidores,
       publicacoes: i.publicacoes,
@@ -514,6 +683,7 @@ export function montarRelatorio(
       por_distribuicao: i.grupos,
       posts: i.posts,
       evolucao_mensal: i.evolucao_mensal,
+      anuncios: i.anuncios,
       investimento_confirmado: i.investimento_confirmado,
     },
     cobertura_historica: i.cobertura,
@@ -536,7 +706,10 @@ const celula = (t: unknown) => String(t ?? "").replace(/[|\r\n]+/g, " ");
 export function relatorioEmMarkdown(r: Relatorio) {
   const { seguidores: s } = r.indicadores;
   const lista = (l: string[]) => (l.length ? l.map((x) => "- " + x).join("\n") : "- nenhum");
-  const leitura = (l: { total: number; data: string } | null) => (l ? `${num(l.total)} (${l.data})` : "indisponível");
+  const leitura = (l: { total: number; data: string; origem: string } | null) =>
+    l ? `${num(l.total)} (${l.data}, ${l.origem === "oficial" ? "oficial do Zernio" : "registro manual"})` : "indisponível";
+  const ad = r.indicadores.anuncios;
+  const lidas = r.leitura_das_metricas;
   const grupos = r.indicadores.por_distribuicao
     .map((g) => {
       const totais = Object.entries(g.totais)
@@ -554,17 +727,22 @@ export function relatorioEmMarkdown(r: Relatorio) {
               )
               .join("\n")}\n`
           : "";
-      return `### ${NOMES_DOS_GRUPOS[g.grupo]}: ${g.publicacoes} post(s)\n\n| Métrica | Total observado | Posts com número |\n|---|---|---|\n${totais}\n${dims("Pilar", g.por_pilar)}${dims("Categoria", g.por_categoria)}${dims("Formato", g.por_formato)}`;
+      if (!g.totais_agregados_validos)
+        return `### ${NOMES_DOS_GRUPOS[g.grupo]}: ${g.publicacoes} post(s)\n\nSem totais agregados: em post só de anúncio valem apenas os dados do próprio anúncio.\n`;
+      return `### ${NOMES_DOS_GRUPOS[g.grupo]}: ${g.publicacoes} post(s)\n\nTotais agregados por publicação.\n\n| Métrica | Total observado | Posts com número |\n|---|---|---|\n${totais}\n${dims("Pilar", g.por_pilar)}${dims("Categoria", g.por_categoria)}${dims("Formato", g.por_formato)}`;
     })
     .join("\n");
   return `# Relatório ${r.identificador}
 
-- Período: ${r.periodo.inicio} a ${r.periodo.fim} (${r.periodo.tipo})
+${r.dados_sinteticos ? "\n**DADOS SINTÉTICOS, INVENTADOS PARA DEMONSTRAÇÃO.**\n\n" : ""}- Período de publicação: ${r.periodo_de_publicacao.inicio} a ${r.periodo_de_publicacao.fim} (${r.periodo_de_publicacao.tipo})
+- Data de corte: ${r.data_de_corte}
+- Métricas dos posts lidas: ${lidas.de ? (lidas.de === lidas.ate ? lidas.de : `de ${lidas.de} a ${lidas.ate}`) : "indisponível"}
+- Totais: ${r.natureza_dos_totais}
 - Gerado em: ${r.gerado_em}
 - Versão do formato: ${r.versao_do_formato}${r.revisao_da_avaliacao ? `, revisão ${r.revisao_da_avaliacao} (${r.situacao_da_avaliacao})` : ""}
 - Versão da curva de metas: ${r.versao_da_curva}
 - Fonte: ${r.fonte}
-- Última sincronização: ${r.ultima_sincronizacao ?? "indisponível"}
+- Sincronização dos indicadores: ${r.sincronizacao_dos_indicadores ?? "indisponível"}
 
 ## Seguidores
 
@@ -589,6 +767,16 @@ ${lista(r.cobertura_historica.map((c) => `${c.marco.toUpperCase().replace("D", "
 ## Experimentos
 
 ${lista(r.experimentos.map((e) => `${celula(e.titulo)}: ${e.status}; ${e.associados} associado(s), ${e.medidos} medido(s); ${e.amostra_suficiente ? "amostra suficiente" : "amostra insuficiente"}`))}
+
+## Métricas publicitárias verificadas
+
+| Indicador | Valor |
+|---|---|
+| Posts com anúncio declarado | ${ad.posts_com_anuncio_declarado} |
+| Com dados do próprio anúncio | ${ad.com_dados_do_anuncio} |
+| Sem dados do anúncio | ${ad.sem_dados_do_anuncio} |
+| Impressões do anúncio | ${num(ad.impressoes.total)} |
+| Cliques do anúncio | ${num(ad.cliques.total)} |
 
 ## Investimento publicitário confirmado
 

@@ -5,6 +5,7 @@ import {
   NOMES_DOS_GRUPOS,
   SITUACOES_DA_RECOMENDACAO,
   editarAvaliacao,
+  fechamentoDasEspontaneas,
   finalizarAvaliacao,
   indicadoresDoPeriodo,
   lerConfigAvaliacoes,
@@ -69,6 +70,7 @@ export function estrategia(ctx) {
     historicos: historicos(),
     experimentos: D.experimentos,
     configExperimento: get("config", "experimento"),
+    sincronizado_em: sincronizado(),
   });
   const calcular = (periodo) => indicadoresDoPeriodo(dados(), periodo, new Date(), hoje());
   const quinzenais = () => quinzenas(configuracao(), projeto().baselineData, hoje());
@@ -78,7 +80,6 @@ export function estrategia(ctx) {
   const relatorio = (periodo, avaliacao) =>
     montarRelatorio(avaliacao?.indicadores ?? calcular(periodo), {
       agora: new Date(),
-      sincronizado_em: sincronizado(),
       recomendacoes: D.recomendacoes,
       avaliacao,
     });
@@ -128,13 +129,17 @@ export function estrategia(ctx) {
     const grupos = i.grupos
       .map(
         (g) =>
-          `<details class="card e5-grupo"${g.grupo === "organico" ? " open" : ""}><summary><b>${NOMES_DOS_GRUPOS[g.grupo]}</b> <span class="muted">${fmt(g.publicacoes)} publicação(ões)</span></summary>${tabela(
-            "Totais " + NOMES_DOS_GRUPOS[g.grupo],
-            ["Métrica", "Total observado", "Posts com número"],
-            Object.entries(g.totais)
-              .map(([k, v]) => linha([NOMES_DAS_SOMAS[k], ou(v.total), `${v.observacoes}/${v.posts}`]))
-              .join(""),
-          )}${dims("Pilar", g.por_pilar)}${dims("Categoria", g.por_categoria)}${dims("Formato", g.por_formato)}</details>`,
+          `<details class="card e5-grupo"${g.grupo === "organico" ? " open" : ""}><summary><b>${NOMES_DOS_GRUPOS[g.grupo]}</b> <span class="muted">${fmt(g.publicacoes)} publicação(ões)</span></summary>${
+            !g.totais_agregados_validos
+              ? '<p class="small">Sem totais agregados: em post só de anúncio valem apenas os dados do próprio anúncio.</p></details>'
+              : `<p class="small muted">Totais agregados por publicação.</p>${tabela(
+                  "Totais " + NOMES_DOS_GRUPOS[g.grupo],
+                  ["Métrica", "Total observado", "Posts com número"],
+                  Object.entries(g.totais)
+                    .map(([k, v]) => linha([NOMES_DAS_SOMAS[k], ou(v.total), `${v.observacoes}/${v.posts}`]))
+                    .join(""),
+                )}${dims("Pilar", g.por_pilar)}${dims("Categoria", g.por_categoria)}${dims("Formato", g.por_formato)}</details>`
+          }`,
       )
       .join("");
     const posts = i.posts.length
@@ -175,7 +180,12 @@ export function estrategia(ctx) {
     }</div>`;
     const cobertura = i.cobertura.map((c) => `${c.marco.replace("d", "D+")}: ${c.medidos}/${c.elegiveis}`).join(" · ");
     return `<div class="kpis">${kpis}</div>${grupos || '<div class="card">Nenhuma publicação no período.</div>'}${posts}${meses}${experimentos}
-    <div class="card"><h2>Cobertura e limitações</h2><p class="small">Snapshots medidos/elegíveis: ${cobertura}</p><p class="small">Investimento publicitário confirmado: ${i.investimento_confirmado.total === null ? nd : "R$ " + um(i.investimento_confirmado.total)}</p><p class="small"><b>Métricas ausentes:</b> ${i.ausentes.length ? esc(i.ausentes.join(", ")) : "nenhuma"}</p>${lista(i.limitacoes)}</div>`;
+    <div class="card"><h2>Métricas publicitárias verificadas</h2>${
+      i.anuncios.posts_com_anuncio_declarado
+        ? `<p class="small">Posts com anúncio: ${fmt(i.anuncios.posts_com_anuncio_declarado)} · com dados do anúncio: ${fmt(i.anuncios.com_dados_do_anuncio)} · sem dados: ${fmt(i.anuncios.sem_dados_do_anuncio)}</p><p class="small">Impressões do anúncio: ${ou(i.anuncios.impressoes.total)} · cliques: ${ou(i.anuncios.cliques.total)}</p>`
+        : '<p class="small muted">Nenhum anúncio declarado no período.</p>'
+    }</div>
+    <div class="card"><h2>Cobertura e limitações</h2><p class="small">Coorte de publicações do período. Data de corte: ${dia(i.calculado_ate)}. Métricas lidas em: ${i.leitura_das_metricas.ate ? dia(i.leitura_das_metricas.ate) : nd}.</p><p class="small">Snapshots medidos/elegíveis: ${cobertura}</p><p class="small">Investimento publicitário confirmado: ${i.investimento_confirmado.total === null ? nd : "R$ " + um(i.investimento_confirmado.total)}</p><p class="small"><b>Métricas ausentes:</b> ${i.ausentes.length ? esc(i.ausentes.join(", ")) : "nenhuma"}</p>${lista(i.limitacoes)}</div>`;
   }
 
   /* ---------- avaliações ---------- */
@@ -438,6 +448,14 @@ export function estrategia(ctx) {
     else download(`${r.identificador}.md`, relatorioEmMarkdown(r));
   }
 
+  const espontaneas = () => fechamentoDasEspontaneas(dados(), D.insights, new Date(), hoje());
+  const avisoDoFechamento = () => {
+    const f = espontaneas();
+    return f?.situacao === "pendente"
+      ? `<div class="note" role="status">O fechamento das espontâneas (${dia(f.fim)}) está pendente: a avaliação ainda não foi gravada.</div>`
+      : "";
+  };
+
   function pacote() {
     const h = hoje();
     const periodo = { id: "c-" + h, tipo: "semanal", inicio: somarDias(h, 1 - JANELA_DO_CADINHO), fim: h };
@@ -446,13 +464,14 @@ export function estrategia(ctx) {
       sincronizado_em: sincronizado() || null,
       janela_em_dias: JANELA_DO_CADINHO,
       ...pacoteDoCadinho(calcular(periodo)),
+      espontaneas: espontaneas(),
     };
   }
 
   return {
     tela(metas) {
       const nav = `<div class="seg rtabs e5-abas" role="group" aria-label="Áreas do Projeto 5K">${ABAS.map(([k, n]) => `<button type="button" data-a="e5aba" data-id="${k}" aria-pressed="${aba === k}">${n}</button>`).join("")}</div>`;
-      if (aba === "metas") return nav + metas();
+      if (aba === "metas") return nav + avisoDoFechamento() + metas();
       const p = aba === "avaliacoes" && periodos().find((x) => x.id === aberta);
       const corpo =
         aba === "avaliacoes"
@@ -464,7 +483,7 @@ export function estrategia(ctx) {
             : aba === "perfil"
               ? perfil()
               : decisoes();
-      return `${nav}<section class="e5 p5k" aria-label="Inteligência estratégica">${corpo}</section>`;
+      return `${nav}${avisoDoFechamento()}<section class="e5 p5k" aria-label="Inteligência estratégica">${corpo}</section>`;
     },
     /** Grava os números prontos para a tarefa de domingo ler. */
     gravarPacote: () => save("config", "cadinho", pacote()),

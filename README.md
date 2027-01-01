@@ -88,7 +88,7 @@ O que cada um lê, grava e decide sozinho está na [ficha dos agentes](docs/agen
 
 | Pergunta | Estado |
 | --- | --- |
-| As regras funcionam? | Sim: 234 testes |
+| As regras funcionam? | Sim: 238 testes |
 | A tela funciona nas duas línguas, no computador e no celular? | Sim: 56 testes no navegador |
 | A Muricy entende os pedidos? | **Ainda não sei.** Os 24 casos estão prontos, mas não rodaram contra um modelo |
 | Quanto cada agente trabalha por semana? | Medido: execuções e minutos, pelo relógio da plataforma |

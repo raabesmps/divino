@@ -15,7 +15,9 @@ Fica em **Métricas → Projeto 5K**. As regras estão em `src/core/avaliacoes.t
 - Totais são o acumulado de cada post, sempre com “posts com número / posts”.
 - Medianas comparam a idade D+7 e exigem cinco valores.
 - Seguidor inicial e final precisam de leitura a até 3 dias das bordas do período.
-- Investimento só entra com os dados do próprio anúncio.
+- Post só de anúncio não tem total agregado. Impressões, cliques e investimento publicitários vêm só dos campos do anúncio, com a origem informada.
+- Totais são da coorte de publicações: o acumulado observado até a leitura. Data de corte, data de leitura e data de sincronização aparecem separadas.
+- Marco (D+1, D+7, D+28) posterior à data de corte não entra no fechamento.
 
 ## Relatórios
 

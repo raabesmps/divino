@@ -6,8 +6,10 @@ import {
   editarAvaliacao,
   finalizarAvaliacao,
   indicadoresDoPeriodo,
+  fechamentoDasEspontaneas,
   lerConfigAvaliacoes,
   lerPerfil,
+  metricasDeAnuncio,
   montarRelatorio,
   novaAvaliacao,
   pacoteDoCadinho,
@@ -86,6 +88,54 @@ describe("indicadores", () => {
   });
 });
 
+describe("anúncios e data de corte", () => {
+  it("post só de anúncio não vira total, e o anúncio usa só os próprios campos", () => {
+    const pago = ind.grupos.find((g) => g.grupo === "pago")!;
+    expect(pago.totais_agregados_validos).toBe(false);
+    expect(pago.totais.impressoes.total).toBeNull();
+    expect(ind.posts.find((p) => p.distribuicao === "pago")!.seguidores_atribuidos).toBeNull();
+    expect(ind.anuncios).toMatchObject({ posts_com_anuncio_declarado: 2, com_dados_do_anuncio: 0, impressoes: { total: null } });
+    const com = metricasDeAnuncio([post(2, { impulso: "só anúncio", ads_origem: "manual", ads_impressoes: 900, gasto: 30 })]);
+    expect(com).toMatchObject({ impressoes: { total: 900 }, cliques: { total: null }, investimento_confirmado: { total: 30 } });
+  });
+  it("marco depois do corte não entra no fechamento", () => {
+    const snap = (referencia: string) => ({ referencia, metricas: { impressoes: 50 } });
+    const historicos = new Map<string, any>([
+      ["m1", { snapshots: { d7: snap("2027-01-20") }, revisoes: [], lido_em: "2027-01-31T00:00:00Z" }],
+    ]);
+    const r = indicadoresDoPeriodo({ ...dados, historicos, sincronizado_em: "2027-02-01T10:00:00Z" }, primeira, AGORA, HOJE);
+    expect(r.cobertura[1]).toMatchObject({ medidos: 0, elegiveis: 4 });
+    expect(r.snapshots_apos_o_corte).toBe(1);
+    expect(r.posts[0]!.impressoes_d7).toBeNull();
+    expect(r.sincronizado_em).toBe("2027-02-01T10:00:00Z");
+  });
+  it("identifica dado sintético e métrica lida depois do corte", () => {
+    const r = indicadoresDoPeriodo(
+      { ...dados, metricas: [post(1, { medido_em: "2027-02-01", sintetico: true })] },
+      primeira,
+      AGORA,
+      HOJE,
+    );
+    const md = relatorioEmMarkdown(montarRelatorio(r, { agora: AGORA, recomendacoes: [] }));
+    expect(md).toContain("DADOS SINTÉTICOS");
+    expect(md).toContain("Data de corte: 2027-01-12");
+    expect(r.limitacoes.join()).toContain("depois da data de corte");
+  });
+});
+
+describe("fechamento das espontâneas", () => {
+  const com = { ...dados, configExperimento: { inicio: "2026-12-29", fim: "2027-01-10" } };
+  const em = (hoje: string, insights: any[] = []) =>
+    fechamentoDasEspontaneas(com, insights, new Date(hoje + "T12:00:00Z"), hoje)!;
+  it("fica pendente do último dia em diante até a avaliação existir", () => {
+    expect(em("2027-01-09").situacao).toBe("em_andamento");
+    expect(em("2027-01-17").situacao).toBe("pendente");
+    expect(em("2027-01-17", [{ id: "avaliacao-experimento" }]).situacao).toBe("concluido");
+    expect(em("2027-01-17").posts_so_de_anuncio_fora).toBe(1);
+    expect(fechamentoDasEspontaneas(dados, [], AGORA, HOJE)).toBeNull();
+  });
+});
+
 describe("avaliações salvas", () => {
   it("finaliza só com aprovação, não sobrescreve e versiona a revisão", () => {
     const a = novaAvaliacao(ind, AGORA);
@@ -129,11 +179,10 @@ describe("relatório e Cadinho", () => {
   it("exporta só o que está na lista, em JSON e Markdown", () => {
     const r = montarRelatorio(ind, {
       agora: AGORA,
-      sincronizado_em: "",
       recomendacoes: [{ data: "2027-01-05", acao: "a", situacao: "proposta", token: "segredo" }],
     });
     expect(JSON.stringify(r)).not.toContain("segredo");
-    expect(r).toMatchObject({ identificador: "rel-q-2027-01-12", versao_da_curva: 1, ultima_sincronizacao: null });
+    expect(r).toMatchObject({ identificador: "rel-q-2027-01-12", versao_da_curva: 1, sincronizacao_dos_indicadores: null });
     const md = relatorioEmMarkdown(r);
     expect(md).toContain("### Misto: 1 post(s)");
     expect(md).toContain("indisponível");
