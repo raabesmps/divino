@@ -1,0 +1,88 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// respostas inventadas, no formato que a API v1 devolve
+const POST = "111111111111111111";
+const post = (analytics: object = { impressions: 123, likes: 4, comments: 0 }) => ({
+  _id: "externo-1",
+  latePostId: "zernio-1",
+  status: "published",
+  content: "Post inventado para o teste",
+  publishedAt: new Date(Date.now() - 864e5).toISOString(),
+  platformPostUrl: `https://www.linkedin.com/feed/update/urn:li:share:${POST}`,
+  platforms: [{ platform: "linkedin", syncStatus: "synced" }],
+  analytics,
+});
+const lista = (posts: object[]) => ({ posts, accounts: [], pagination: { pages: 1 } });
+const saude = (dias: number) => ({
+  tokenStatus: { valid: dias > 0, expiresAt: new Date(Date.now() + dias * 864e5).toISOString() },
+});
+
+async function abrir(page: Page, respostas: object) {
+  await page.addInitScript((r) => ((window as any).zernioDeTeste = r), respostas);
+  await page.goto("/#metricas");
+  await page.getByRole("button", { name: "Atualizar do Zernio" }).click();
+}
+const linhas = (page: Page) => page.locator("tr", { hasText: "Post inventado para o teste" });
+
+test("coletar duas vezes não duplica o post", async ({ page }) => {
+  await abrir(page, { analytics_get_analytics: lista([post(), post()]) });
+  await expect(linhas(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "Atualizar do Zernio" }).click();
+  await expect(page.getByText("0 post(s) novo(s), 0 atualizado(s)")).toBeVisible();
+  await expect(linhas(page)).toHaveCount(1);
+});
+
+test("falha nos seguidores aparece na tela e não apaga o que havia", async ({ page }) => {
+  await abrir(page, { accounts_get_follower_stats: { erro: "upstream_error" } });
+  await expect(page.getByRole("alert").filter({ hasText: "O último dado é de" })).toBeVisible();
+  await expect(
+    page
+      .locator("main")
+      .getByText(/\d+ seguidores/)
+      .first(),
+  ).toBeVisible();
+});
+
+test("falha na coleta não vira sucesso", async ({ page }) => {
+  await abrir(page, { analytics_get_analytics: { erro: "server_unavailable" } });
+  await expect(page.locator(".zline").first()).toContainText("O Zernio não respondeu.");
+});
+
+for (const [dias, texto] of [
+  [5, "A conexão do LinkedIn no Zernio expira em"],
+  [-1, "A conexão do LinkedIn no Zernio expirou."],
+] as const)
+  test(`aviso de conexão: ${dias} dia(s)`, async ({ page }) => {
+    await abrir(page, { accounts_get_account_health: saude(dias) });
+    await expect(page.getByRole("alert").filter({ hasText: texto })).toBeVisible();
+  });
+
+test("conexão saudável não mostra aviso", async ({ page }) => {
+  await abrir(page, { accounts_get_account_health: saude(40) });
+  await expect(page.getByRole("button", { name: "Atualizar do Zernio" })).toBeEnabled();
+  await expect(page.getByRole("alert").filter({ hasText: "Zernio" })).toHaveCount(0);
+});
+
+const outro = (n: number, extra: object = {}) => ({
+  ...post(),
+  _id: `externo-${n}`,
+  latePostId: `zernio-${n}`,
+  content: `Post inventado número ${n}`,
+  platformPostUrl: `https://www.linkedin.com/feed/update/urn:li:share:${String(n).repeat(18)}`,
+  ...extra,
+});
+
+test("dois posts no mesmo dia viram duas linhas e não se misturam", async ({ page }) => {
+  await abrir(page, { analytics_get_analytics: lista([outro(2), outro(3)]) });
+  for (const n of [2, 3]) await expect(page.locator("tr", { hasText: `Post inventado número ${n}` })).toHaveCount(1);
+  await page.getByRole("button", { name: "Atualizar do Zernio" }).click();
+  await expect(page.getByText("0 post(s) novo(s), 0 atualizado(s)")).toBeVisible();
+});
+
+test("post sem identificador não é salvo e é avisado", async ({ page }) => {
+  await abrir(page, {
+    analytics_get_analytics: lista([outro(4, { _id: "", latePostId: "", platformPostUrl: "" })]),
+  });
+  await expect(page.getByText("1 sem identificador, não salvo(s)")).toBeVisible();
+  await expect(page.locator("tr", { hasText: "Post inventado número 4" })).toHaveCount(0);
+});

@@ -63,3 +63,15 @@ Short records: the context, the choice and what it costs.
 **Context.** The dashboard is used in Portuguese, but the case needs to be readable in English.
 **Decision.** Translate the text on screen from a table, without touching stored values. A test fails if any demo screen shows untranslated text.
 **Cost.** Every new sentence needs a line in the table, and a rarely seen message may still slip through.
+
+## 11. Zernio rules in one place, still on v1
+
+**Context.** Zernio moves its default endpoint to v2 on 7 March 2027, and the collector lived in the interface file with no tests.
+**Decision.** Move tool names, identifiers, pagination and numbers to `src/core/zernio.ts`. Write no v2 reader without a real response to check it against.
+**Cost.** The migration is still pending.
+
+## 12. When in doubt, do not link the post
+
+**Context.** Matching by date could put one post's numbers on another's row when two went out the same day.
+**Decision.** Match by date only when there is one post and one unlinked row.
+**Cost.** A row typed by hand may end up duplicated and need fixing.

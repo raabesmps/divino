@@ -63,3 +63,15 @@ Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 **Contexto.** O painel é usado em português, mas o case precisa ser lido em inglês.
 **Decisão.** Traduzir o que aparece na tela a partir de uma tabela, sem mexer nos valores gravados. Um teste reprova se alguma tela da demonstração mostrar texto sem tradução.
 **Custo.** Toda frase nova pede uma linha na tabela, e um aviso raro ainda pode escapar.
+
+## 11. Regras do Zernio num lugar só, ainda na v1
+
+**Contexto.** O Zernio muda o endereço padrão para a v2 em 07/03/2027, e a coleta estava no arquivo da tela, sem teste.
+**Decisão.** Levar nomes de ferramentas, identificadores, paginação e números para `src/core/zernio.ts`. Não escrever leitor de v2 sem ter uma resposta real para conferir.
+**Custo.** A migração continua pendente.
+
+## 12. Na dúvida, não ligar o post
+
+**Contexto.** O palpite pela data podia colocar os números de um post na linha de outro quando havia dois no mesmo dia.
+**Decisão.** Só ligar pela data quando há um post e uma linha sem vínculo.
+**Custo.** Uma linha anotada à mão pode ficar duplicada e precisar de ajuste.

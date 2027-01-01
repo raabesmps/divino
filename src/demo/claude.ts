@@ -134,8 +134,14 @@ export function claudeDeMentira() {
       await new Promise((r) => setTimeout(r, 120));
       if (servidor === "Google Calendar") return { payload: cal(ferramenta, args) };
       if (servidor === "Claude Code Remote") return { payload: trig(ferramenta, args) };
+      // os testes de tela trocam as respostas do Zernio por aqui
+      const teste = (window as any).zernioDeTeste?.[args?.name ?? ferramenta];
+      if (teste?.erro) throw erro(teste.erro, "Falha simulada do Zernio.");
+      if (teste) return { payload: copia(teste) };
       if (ferramenta === "analytics_get_analytics") return { payload: { posts: [], accounts: [], pagination: { pages: 1 } } };
       if (ferramenta === "accounts_get_follower_stats") return { payload: { stats: {}, accounts: [] } };
+      if (ferramenta === "call_tool" && args?.name === "accounts_get_account_health")
+        return { payload: { tokenStatus: { valid: true, expiresAt: new Date(Date.now() + 45 * 864e5).toISOString() } } };
       throw erro("tool_error", "Na demonstração nada é enviado para redes sociais.");
     },
   };

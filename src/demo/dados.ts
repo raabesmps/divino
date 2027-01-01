@@ -339,6 +339,16 @@ export const dados: Record<string, Doc[]> = {
     },
     { id: "zernio_sync", quando: new Date(Date.now() - 36e5).toISOString() },
     {
+      id: "zernio_saude",
+      conexao: {
+        conferido: new Date(Date.now() - 36e5).toISOString(),
+        expira: new Date(Date.now() + 45 * 864e5).toISOString(),
+        valida: true,
+        precisaReconectar: false,
+      },
+      seguidores: "",
+    },
+    {
       id: "estilo",
       vocabulario: ["Frases curtas."],
       estrutura: ["Começa por uma cena."],
