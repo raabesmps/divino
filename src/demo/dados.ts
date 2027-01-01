@@ -1,4 +1,4 @@
-import { iso, somarDias } from "../core";
+import { diasEntre, iso, somarDias } from "../core";
 
 /** Tudo aqui é inventado: pessoa, empresas, números, notícias e endereços. As datas acompanham o dia de hoje. */
 type Doc = { id: string } & Record<string, unknown>;
@@ -6,6 +6,17 @@ const hoje = iso(new Date());
 const d = (n: number) => somarDias(hoje, n);
 const semana = (dia: string) => somarDias(dia, -((new Date(`${dia}T12:00:00`).getDay() + 6) % 7));
 const url = (p: string) => `https://example.com/${p}`;
+/** Uma leitura por semana desde o fim de 2026 e as quatro mais recentes, todas marcadas como sintéticas. */
+function seguidoresInventados(): Doc[] {
+  const leitura = (dia: string, total: number): Doc => ({ id: dia, data: dia, total, fonte: "zernio", sintetico: true });
+  const recentes = [21, 14, 7, 1].map((n, i) => leitura(d(-n), 1180 + i * 23));
+  const antigas: Doc[] = [];
+  const primeira = d(-28);
+  const semanas = Math.floor(diasEntre("2026-12-29", primeira) / 7);
+  for (let i = 0; i <= semanas; i++)
+    antigas.push(leitura(somarDias("2026-12-29", i * 7), 590 + Math.round((i * 560) / (semanas || 1))));
+  return [...antigas, ...recentes];
+}
 
 const post = (id: string, titulo: string, categoria: string, status: string, dia: string, hora: string, texto: string): Doc => ({
   id,
@@ -356,7 +367,7 @@ export const dados: Record<string, Doc[]> = {
       teste_final: [],
     },
   ],
-  seguidores: [21, 14, 7, 1].map((n, i) => ({ id: d(-n), data: d(-n), total: 1180 + i * 23 })),
+  seguidores: seguidoresInventados(),
   compromissos: [],
   vagas: [
     vaga("aurora", "Aurora Fictícia", "Desenvolvedora PHP Laravel", "PHP, Laravel, Vue.js", 91),

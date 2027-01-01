@@ -171,3 +171,52 @@ for (const [quando, timezoneId, dia] of [
       await expect(page.locator(".ivplan")).toContainText("Entrevista com a Ponte Fictícia (15:30 às 16:15)");
     });
   });
+
+test.describe("Projeto 5K", () => {
+  const abrir = async (page: Page, caminho = "/") => {
+    await page.goto(`${caminho}#metricas`);
+    await page.locator('[data-a="mtab"][data-id="5k"]').click();
+    await expect(page.locator(".p5k")).toBeVisible();
+  };
+  const ler = (page: Page, doc: string) =>
+    page.evaluate(async (d) => (await (await (window as any).claude.use("db")).doc(d).get()).data(), doc);
+
+  for (const viewport of [
+    { width: 1280, height: 860 },
+    { width: 390, height: 844 },
+  ])
+    for (const colorScheme of ["light", "dark"] as const)
+      test(`abre sem erro e sem passar da largura: ${viewport.width}px, ${colorScheme}`, async ({ page }) => {
+        const erros: string[] = [];
+        page.on("pageerror", (e) => erros.push(e.message));
+        await page.setViewportSize(viewport);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await abrir(page);
+        await expect(page.locator(".p5k")).toContainText("Dados sintéticos");
+        await expect(page.locator(".p5k table").last().locator("tbody tr")).toHaveCount(12);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+        if (process.env.FOTOS)
+          await page.screenshot({ path: `${process.env.FOTOS}/5k-${viewport.width}-${colorScheme}.png`, fullPage: true });
+        expect(erros).toEqual([]);
+      });
+
+  test("em inglês não sobra texto sem tradução", async ({ page }) => {
+    await abrir(page, "/en/");
+    await expect(page.locator(".p5k")).toContainText("Month by month");
+    expect(await page.evaluate(() => [...(window as any).semTraducao])).toEqual([]);
+  });
+
+  test("grava a configuração uma vez e não sobrescreve metas revistas", async ({ page }) => {
+    await abrir(page);
+    await expect.poll(async () => (await ler(page, "config/projeto5k"))?.baseline).toBe(585);
+    await page.evaluate(async () => {
+      const db = await (window as any).claude.use("db");
+      const salvo = (await db.doc("config/projeto5k").get()).data();
+      await db.doc("config/projeto5k").set({ ...salvo, meta: 6000 });
+    });
+    await page.locator('[data-a="mtab"][data-id="posts"]').click();
+    await page.locator('[data-a="mtab"][data-id="5k"]').click();
+    await expect(page.locator(".p5k")).toContainText("585 a 6.000");
+    expect((await ler(page, "config/projeto5k")).meta).toBe(6000);
+  });
+});

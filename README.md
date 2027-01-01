@@ -88,8 +88,8 @@ O que cada um lê, grava e decide sozinho está na [ficha dos agentes](docs/agen
 
 | Pergunta | Estado |
 | --- | --- |
-| As regras funcionam? | Sim: 137 testes |
-| A tela funciona nas duas línguas, no computador e no celular? | Sim: 27 testes no navegador |
+| As regras funcionam? | Sim: 158 testes |
+| A tela funciona nas duas línguas, no computador e no celular? | Sim: 33 testes no navegador |
 | A Muricy entende os pedidos? | **Ainda não sei.** Os 24 casos estão prontos, mas não rodaram contra um modelo |
 | Quanto cada agente trabalha por semana? | Medido: execuções e minutos, pelo relógio da plataforma |
 | Quanto custa por mês? | **Não dá para medir.** Testei em 30/12/2026: as tarefas agendadas não informam os tokens gastos |

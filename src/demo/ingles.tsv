@@ -1200,3 +1200,112 @@ Não consegui ler os seguidores no Zernio.	I couldn't read followers from Zernio
 Atenção: a conexão do LinkedIn vence antes desse horário. Reconecte o Zernio, senão o post pode não sair.	Heads up: the LinkedIn connection expires before that time. Reconnect Zernio or the post may not go out.
 O Zernio mudou as ferramentas da API. O painel precisa ser migrado para a versão nova.	Zernio changed its API tools. The dashboard needs to be migrated to the new version.
 conferir	check
+Subseções de métricas	Metrics sections
+Projeto 5K	5K Project
+de # a # seguidores em #	from # to # followers in #
+Dados sintéticos, inventados para demonstração.	Synthetic data, made up for the demo.
+Nenhuma leitura de seguidores desde #. Use “Atualizar do Zernio” ou anote o total.	No follower reading since #. Use “Update from Zernio” or note the total.
+Não há leitura oficial do Zernio; os números abaixo vêm de registro manual.	There is no official Zernio reading; the numbers below come from manual entries.
+Última leitura oficial há # dias. Atualize do Zernio.	Last official reading # days ago. Update from Zernio.
+Há um registro manual mais novo: # em #. Não entra nas contas.	There is a newer manual entry: # on #. It is not counted.
+indisponível	unavailable
+Seguidores atuais	Current followers
+oficial (Zernio) · #	official (Zernio) · #
+manual · #	manual · #
+Crescimento desde a baseline	Growth since the baseline
+baseline # em #	baseline # on #
+Crescimento no mês	Growth this month
+Seguidores restantes	Followers to go
+para chegar a #	to reach #
+Dias restantes	Days left
+até #	until #
+projeto encerrado	project closed
+Ritmo necessário por dia	Required pace per day
+# por semana	# per week
+Ritmo observado por dia	Observed pace per day
+janela de # dias · # por semana	#-day window · # per week
+dados insuficientes	not enough data
+Meta do mês	This month's goal
+# acima da meta	# above the goal
+faltam #	# to go
+Progresso até #	Progress to #
+Progresso até #: #%	Progress to #: #%
+Progresso até #: indisponível	Progress to #: unavailable
+do total de seguidores da meta	of the target follower total
+Crescimento já conquistado	Growth already achieved
+Crescimento já conquistado: #%	Growth already achieved: #%
+Crescimento já conquistado: indisponível	Growth already achieved: unavailable
+do caminho de # até #	of the way from # to #
+Seguidores reais e curva planejada	Actual followers and planned curve
+Real (linha cheia, ponto redondo)	Actual (solid line, round dot)
+Registro manual (quadrado)	Manual entry (square)
+Meta (tracejada)	Goal (dashed)
+Lacunas de mais de # dias ficam sem linha. Meses futuros mostram só a meta.	Gaps longer than # days have no line. Future months show only the goal.
+Gráfico de seguidores: # agora, meta do mês #. A tabela mês a mês traz os mesmos números.	Follower chart: # now, this month's goal #. The monthly table has the same numbers.
+Gráfico da curva de metas, ainda sem leituras.	Goal curve chart, no readings yet.
+#: # seguidores	#: # followers
+Crescimento líquido por mês	Net growth by month
+Planejado	Planned
+Real	Actual
+plano +# · real +#	plan +# · actual +#
+plano +# · real -#	plan +# · actual -#
+plano +# · real #	plan +# · actual #
+plano +# · real —	plan +# · actual —
+Ritmo por dia: necessário e observado	Daily pace: required and observed
+Necessário	Required
+Observado	Observed
+Projeções	Projections
+Estimativas: repetem o ritmo da janela até #. Não são garantia.	Estimates: they repeat the window's pace until #. Not a guarantee.
+Janela	Window
+Leituras usadas	Readings used
+Por dia	Per day
+Em #	On #
+Chega a #	Reaches #
+meta atingida	goal reached
+não alcança neste ritmo	not reached at this pace
+Marcos trimestrais	Quarterly milestones
+#º trimestre · até #	Quarter # · by #
+✓ atingido em #	✓ reached on #
+… a caminho	… on the way
+? não confirmado	? not confirmed
+Mês a mês	Month by month
+Meta acumulada	Cumulative goal
+Diferença	Difference
+Crescimento	Growth
+oficial #	official #
+manual #	manual #
+✓ meta atingida	✓ goal reached
+✕ meta não atingida	✕ goal missed
+… em andamento	… in progress
+? sem fechamento	? no closing reading
+— sem dado	— no data
+· futuro	· future
+Última atualização oficial: # (hoje). Metas na versão #.	Last official update: # (today). Goals version #.
+Última atualização oficial: # (ontem). Metas na versão #.	Last official update: # (yesterday). Goals version #.
+Última atualização oficial: # (há # dias). Metas na versão #.	Last official update: # (# days ago). Goals version #.
+Última atualização oficial: nenhuma ainda. Metas na versão #.	Last official update: none yet. Goals version #.
+Janeiro	January
+Fevereiro	February
+Março	March
+Abril	April
+Maio	May
+Junho	June
+Julho	July
+Agosto	August
+Setembro	September
+Outubro	October
+Novembro	November
+Dezembro	December
+Jan	Jan
+Fev	Feb
+Mar	Mar
+Abr	Apr
+Mai	May
+Jun	Jun
+Jul	Jul
+Ago	Aug
+Set	Sep
+Out	Oct
+Nov	Nov
+Dez	Dec
+zernio

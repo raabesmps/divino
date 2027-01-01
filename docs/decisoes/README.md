@@ -75,3 +75,9 @@ Registros curtos: o contexto, o que foi escolhido e o que isso custa.
 **Contexto.** O palpite pela data podia colocar os números de um post na linha de outro quando havia dois no mesmo dia.
 **Decisão.** Só ligar pela data quando há um post e uma linha sem vínculo.
 **Custo.** Uma linha anotada à mão pode ficar duplicada e precisar de ajuste.
+
+## 13. Projeto 5K sem dado preenchido
+
+**Contexto.** O acompanhamento até 5.000 seguidores precisa de metas, resultados e projeções na mesma tela.
+**Decisão.** Ficar na coleção `seguidores` e em `config`, calcular em `src/core/projeto5k.ts` e mostrar ausência como indisponível, sem interpolar.
+**Custo.** Semanas sem leitura aparecem vazias, e projeções só surgem depois de alguns dias de dados.

@@ -30,6 +30,10 @@ import {
   ehMiniAula,
   aplicarMedidas,
   planejar,
+  hojeNoFuso,
+  lerProjeto,
+  painel5k,
+  semearProjeto,
   rascunhosDoPost,
   possivelRepeticao,
   coletarPaginas,
@@ -44,6 +48,7 @@ import {
   seguidoresParaGravar,
 } from "../core";
 import { plugar } from "divino:extra";
+import { tela5k } from "./projeto5k";
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -4770,6 +4775,13 @@ const PAGES = {
   metricas: [
     "Métricas",
     () => {
+      const abas = `<div class="seg rtabs" role="group" aria-label="Subseções de métricas">${[
+        ["posts", "Posts"],
+        ["5k", "Projeto 5K"],
+      ]
+        .map(([k, n]) => `<button type="button" data-a="mtab" data-id="${k}" aria-pressed="${mtab === k}">${n}</button>`)
+        .join("")}</div>`;
+      if (mtab === "5k") return head("Métricas do LinkedIn", zBotao()) + abas + zLine() + projeto5k();
       const days = F.dias == null ? 90 : num(F.dias),
         key = F.met || "impressoes",
         from = days ? addDays(today(), 1 - days) : "0000";
@@ -4788,8 +4800,9 @@ const PAGES = {
       return (
         head(
           "Métricas do LinkedIn",
-          `<button class="primary" data-a="zsync"${ZS.busy ? " disabled" : ""}>${ZS.busy ? "Atualizando…" : "Atualizar do Zernio"}</button><button data-a="zurl">Importar post pela URL</button><button data-a="add" data-c="metricas">+ Registrar à mão</button><button data-a="import">Importar CSV</button><button data-a="export">Exportar CSV</button>`,
+          `${zBotao()}<button data-a="zurl">Importar post pela URL</button><button data-a="add" data-c="metricas">+ Registrar à mão</button><button data-a="import">Importar CSV</button><button data-a="export">Exportar CSV</button>`,
         ) +
+        abas +
         zLine() +
         `<div class="head"><select data-f="dias" aria-label="Período">${[
           [7, "7 dias"],
@@ -4850,6 +4863,28 @@ const PAGES = {
   eventos: ["Eventos tech", eventosPage],
   agentes: ["Agentes", agentesPage],
 };
+const zBotao = () =>
+  `<button class="primary" data-a="zsync"${ZS.busy ? " disabled" : ""}>${ZS.busy ? "Atualizando…" : "Atualizar do Zernio"}</button>`;
+let mtab = "posts",
+  semeando = false;
+function projeto5k() {
+  const salvo = get("config", "projeto5k");
+  // só grava depois de ler a configuração, para nunca sobrescrever metas salvas
+  const inicial = !semeando && (!db || loaded.has("config")) && semearProjeto(salvo);
+  if (inicial) {
+    semeando = true;
+    setTimeout(() => save("config", "projeto5k", inicial).finally(() => (semeando = false)));
+  }
+  const projeto = lerProjeto(salvo);
+  return tela5k(painel5k(projeto, D.seguidores, hojeNoFuso(new Date(), projeto.fuso)), {
+    esc,
+    br,
+    fmt,
+    pct,
+    projeto,
+    sintetico: D.seguidores.some((s) => s.sintetico),
+  });
+}
 let cfgDraft = {};
 const ALIAS = {
   notas: ["radar", "notas"],
@@ -5952,6 +5987,9 @@ document.addEventListener("click", async (e) => {
   else if (a === "restaurar") restore();
   else if (a === "antigos") {
     F.old = F.old ? undefined : 1;
+    render();
+  } else if (a === "mtab") {
+    mtab = el.dataset.id;
     render();
   } else if (a === "radar") {
     rtab = id;
