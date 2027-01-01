@@ -9,3 +9,4 @@ export * from "./texto";
 export * from "./vagas";
 export * from "./tempo";
 export * from "./zernio";
+export * from "./projeto5k";

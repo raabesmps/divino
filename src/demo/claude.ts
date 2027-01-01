@@ -139,7 +139,11 @@ export function claudeDeMentira() {
       if (teste?.erro) throw erro(teste.erro, "Falha simulada do Zernio.");
       if (teste) return { payload: copia(teste) };
       if (ferramenta === "analytics_get_analytics") return { payload: { posts: [], accounts: [], pagination: { pages: 1 } } };
-      if (ferramenta === "accounts_get_follower_stats") return { payload: { stats: {}, accounts: [] } };
+      // repete a última leitura sintética, para a sincronização da demonstração não falhar nem criar dado novo
+      if (ferramenta === "accounts_get_follower_stats") {
+        const ontem = dados.seguidores!.at(-1)!;
+        return { payload: { stats: { [args.account_ids]: [{ date: ontem.data, followers: ontem.total }] }, accounts: [] } };
+      }
       if (ferramenta === "call_tool" && args?.name === "accounts_get_account_health")
         return { payload: { tokenStatus: { valid: true, expiresAt: new Date(Date.now() + 45 * 864e5).toISOString() } } };
       throw erro("tool_error", "Na demonstração nada é enviado para redes sociais.");

@@ -75,3 +75,9 @@ Short records: the context, the choice and what it costs.
 **Context.** Matching by date could put one post's numbers on another's row when two went out the same day.
 **Decision.** Match by date only when there is one post and one unlinked row.
 **Cost.** A row typed by hand may end up duplicated and need fixing.
+
+## 13. 5K Project with no filled-in data
+
+**Context.** Tracking the road to 5,000 followers needs goals, results and projections on one screen.
+**Decision.** Stay on the `seguidores` and `config` collections, calculate in `src/core/projeto5k.ts` and show missing data as unavailable, with no interpolation.
+**Cost.** Weeks without a reading stay empty, and projections only appear after a few days of data.
