@@ -232,7 +232,10 @@ export function editorial(ctx) {
   /* ---------- banco de ideias ---------- */
   function banco() {
     const c = config();
-    const todas = radar().filter(noBanco).filter(match);
+    const todas = radar()
+      .filter(noBanco)
+      .filter((i) => i.muse_tipo !== "planejamento")
+      .filter(match);
     const l = ordenarBanco(
       todas.filter(
         (i) =>
@@ -264,9 +267,11 @@ export function editorial(ctx) {
     const etapa = i ? etapaDaIdeia({ ...i, _c: colecao }, D.rascunhos) : "ideia";
     const campo = (nome, rotulo, tipo = "text", classe = "") =>
       `<label class="${classe}">${rotulo}<input name="${nome}" type="${tipo}" value="${esc(o[nome])}"></label>`;
-    const lista = (nome, rotulo, itens, vazio = "—") =>
-      `<label>${rotulo}<select name="${nome}">${opcoes(itens, o[nome] || "", vazio)}</select></label>`;
-    open(`<h2>${i ? "Ideia do banco" : "Nova ideia no banco"}</h2>${o.codigo ? `<div class="small muted">Identificador ${esc(o.codigo)}</div>` : ""}${
+    const lista = (nome, rotulo, itens, vazio = "—") => {
+      const tem = !o[nome] || itens.some((x) => (Array.isArray(x) ? x[0] : x) === o[nome]);
+      return `<label>${rotulo}<select name="${nome}">${opcoes(tem ? itens : [...itens, o[nome]], o[nome] || "", vazio)}</select></label>`;
+    };
+    open(`<h2>${i ? "Ideia do banco" : "Nova ideia no banco"}</h2>${o.codigo ? `<div class="small muted">Identificador ${esc([o.codigo, o.tipo_publicacao && "publicação " + o.tipo_publicacao].filter(Boolean).join(" · "))}</div>` : ""}${o.aviso ? `<div class="note" role="status">${esc(o.aviso)}</div>` : ""}${
       i ? `<div>${etapaTag(etapa)}</div>` : ""
     }<form id="edf" class="form">
     <label class="wide">Título<input name="titulo" required value="${esc(o.titulo)}"></label>
@@ -577,7 +582,7 @@ export function editorial(ctx) {
     ligarPost,
     clique,
     config,
-    quantasNoBanco: () => radar().filter(noBanco).length,
+    quantasNoBanco: () => radar().filter((i) => noBanco(i) && i.muse_tipo !== "planejamento").length,
     faltam: (r) => checklist(r, config().obrigatorios).faltam,
     herdar: (x) =>
       Object.fromEntries(["pilar", "serie", "dia_sugerido", "hora_planejada"].filter((k) => x[k]).map((k) => [k, x[k]])),

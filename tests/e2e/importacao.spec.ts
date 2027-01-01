@@ -36,3 +36,44 @@ test("conflito espera a decisão dela", async ({ page }) => {
   await page.getByRole("button", { name: "Manter o do painel" }).click();
   await expect(page.getByRole("heading", { name: "Conflitos (0)" })).toBeVisible();
 });
+
+test("o que mudou no banco depois da prévia não é sobrescrito", async ({ page }) => {
+  await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
+  await expect(page.getByText("Novo: Pauta inventada do teste")).toBeVisible();
+  // outra ponta cria o mesmo item antes da confirmação
+  await page.evaluate(async () => {
+    const db = await (window as any).claude.use("db");
+    await db.doc("topicos/muse-2027-03-12-exemplo").set({ muse_id: "2027-03-12-exemplo", titulo: "Escrito por ela" });
+  });
+  await page.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page.getByText("O painel mudou depois da prévia")).toBeVisible();
+  const titulo = await page.evaluate(async () => {
+    const db = await (window as any).claude.use("db");
+    return (await db.doc("topicos/muse-2027-03-12-exemplo").get()).data().titulo;
+  });
+  expect(titulo).toBe("Escrito por ela");
+});
+
+test("do Radar ao rascunho, só a aprovação dela aprova e nada é agendado", async ({ page }) => {
+  await page.getByLabel("Arquivos de pautas").setInputFiles(arquivo);
+  await page.getByRole("button", { name: "Confirmar importação" }).click();
+  await expect(page.getByText("commit manual")).toBeVisible();
+  await page.locator('[data-a="radar"][data-id="tech"]').click();
+  await page.locator('[data-a="draft"][data-id="muse-2027-03-12-exemplo"]').first().click();
+  await page.locator('dialog [data-d="salvar"]').click();
+  const rascunho = () =>
+    page.evaluate(async () => {
+      const db = await (window as any).claude.use("db");
+      return new Promise<any>((ok) => {
+        const parar = db.collection("rascunhos").onSnapshot((q: any) => {
+          const r = q.docs.map((d: any) => d.data()).find((x: any) => x.muse_id === "2027-03-12-exemplo");
+          setTimeout(() => (parar(), ok(r)), 0);
+        });
+      });
+    });
+  await expect.poll(async () => (await rascunho())?.status).toBe("rascunho");
+  expect((await rascunho()).agendar_data || "").toBe("");
+  await page.locator('dialog [data-d="aprovar"]').click();
+  await expect.poll(async () => (await rascunho()).status).toBe("aprovado");
+  expect((await rascunho()).agendar_data || "").toBe("");
+});

@@ -15,7 +15,12 @@ mantém a aprovação final.
   Post aprovado, agendado ou publicado não é trocado.
 - Item apagado no painel não volta sozinho.
 - Documentos antigos, sem registro, são reconhecidos pelo id; só divergência de conteúdo vira conflito.
-- Mesmo dia ou horário de um agendamento feito fora do painel gera aviso, não repetição.
+- Agendamento a até 60 minutos do horário planejado gera aviso, não repetição, e nada é movido.
+- Identificador repetido entre origens não grava nenhum dos envolvidos.
+- Na importação manual, o painel relê o banco antes de gravar; se algo mudou, mostra outra prévia.
+- O agente grava sem `ifVersion`: o banco recusa a escrita se o documento já existir.
+- Material trocado (nome, versão ou texto) volta a pedir conferência. Arquivo binário trocado sem
+  mudar a versão não é detectável.
 
 ## Voltar atrás
 

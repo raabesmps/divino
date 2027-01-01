@@ -1928,3 +1928,18 @@ Trocar o texto do painel pelo do GitHub?	Replace the dashboard text with the Git
 Texto de exemplo no painel.	Sample text in the dashboard.
 Texto de exemplo corrigido.	Fixed sample text.
 Pauta de exemplo com mudança no GitHub	Sample topic changed on GitHub
+Vinculados	Linked
+Substituídos	Replaced
+Identificador repetido: {}	Repeated identifier: {}
+Nada foi gravado. Corrija o id na origem.	Nothing was written. Fix the id at the source.
+Já conferi	Checked
+mudou, confira de novo	changed, check again
+Vinculado: {}	Linked: {}
+Substituído: {}	Replaced: {}
+muse-p#: Há uma publicação agendada em #/# às #:#.	muse-p#: A post is scheduled on #/# at #:#.
+Há uma publicação agendada em #/# às #:#.	A post is scheduled on #/# at #:#.
+Outra importação está em andamento. Tente em um minuto.	Another import is running. Try again in a minute.
+Nada foi gravado: {}	Nothing was written: {}
+O painel mudou depois da prévia. Confira a nova prévia.	The dashboard changed after the preview. Check the new preview.
+O texto mudou no painel depois. Atualizei a comparação; confira e decida de novo.	The text changed in the dashboard since then. I updated the comparison; check and decide again.
+Colisão de identificador: corrija o id na origem.	Identifier collision: fix the id at the source.

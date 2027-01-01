@@ -43,11 +43,29 @@ calendário). Nenhum item vira post sozinho.
 ```
 
 No planejamento, `tipo` é `planejamento` e cada item precisa de `dia_sugerido`. Campos aceitos por
-item: `id`, `titulo`, `resumo`, `categoria`, `dia_sugerido`, `fontes` e os editoriais acima (menos
-`artigos`, `materiais` e `revisao`). Itens com status, aprovação ou resultado são recusados.
+item: `id`, `titulo`, `resumo`, `categoria`, `dia_sugerido`, `fontes`, `tipo_publicacao`
+(`principal` ou `opcional`) e os editoriais acima (menos `artigos`, `materiais` e `revisao`). Sem
+`tipo_publicacao`, vale o rótulo `Tipo: Principal.` no começo do `resumo`, só como informação. Itens
+com status, aprovação ou resultado são recusados.
 
-## Situação das 60 ideias
+## Identidade
 
-Não foram importadas: a planilha de origem não estava disponível na implementação. Para carregá-las,
-Carminha e Muse convertem a planilha para o formato acima e depositam em `banco/`. Não preencher o
-que a planilha não disser.
+Um item é o mesmo quando tem a mesma origem, o mesmo tipo (pauta, ideia ou planejamento) e o mesmo
+`id`. Título igual com `id` diferente não é repetição. Dois itens que resultam no mesmo identificador
+no painel são bloqueados e viram uma divergência para conferir.
+
+## Reconciliação com a operação
+
+Vínculos e substituições não são lidos do texto. Eles ficam no painel, em
+`config/reconciliacao_importacao`:
+
+```json
+{ "vinculos": { "P000": "2027-01-01-id-da-pauta" }, "substituidos": { "P000": "motivo" } }
+```
+
+Item vinculado ou substituído fica registrado em `importados`, com o conteúdo original, e não cria
+item no painel. Sem esse documento, o planejamento inteiro fica retido.
+
+## Carga
+
+A carga de `banco/` e `planejamento/` no painel real precisa de autorização própria.

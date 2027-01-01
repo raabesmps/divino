@@ -18,8 +18,17 @@ export interface Existentes {
   ideias: Obj[];
   rascunhos: Obj[];
   importados: Obj[];
+  conflitos?: Obj[];
   /** Agendamentos vistos no Zernio sem post no painel (config/zernio_agendados). */
   externos?: Obj[];
+  /** Vínculos e substituições do planejamento (config/reconciliacao_importacao). */
+  reconciliacao?: Reconciliacao | null;
+}
+export interface Reconciliacao {
+  /** id do planejamento → id da pauta que já cobre aquela posição. */
+  vinculos?: Record<string, string>;
+  /** id do planejamento → por que a posição foi substituída. Fica no histórico, não vira item. */
+  substituidos?: Record<string, string>;
 }
 export interface Entrada {
   arquivos: Arquivo[];
@@ -39,6 +48,11 @@ export interface PlanoDeImportacao {
   novos: Obj[];
   repetidos: Obj[];
   atualizados: Obj[];
+  /** Planejamento coberto por uma pauta que já existe. */
+  vinculados: Obj[];
+  /** Planejamento que saiu da operação e fica só no histórico. */
+  substituidos: Obj[];
+  colisoes: Obj[];
   invalidos: { arquivo: string; erros: string[] }[];
   ignorados: { arquivo: string; motivo: string }[];
   avisos: string[];
@@ -49,6 +63,7 @@ export interface PlanoDeImportacao {
 const COLECOES = ["topicos", "ideias", "rascunhos"] as const;
 const PALAVRAS_DE_LIVRO = ["livro", "goodreads", "romantasia", "romance", "best-seller"];
 
+const semId = ({ id: _, ...x }: Obj) => x;
 const slug = (s: string) =>
   s
     .normalize("NFKD")
@@ -57,10 +72,24 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 export const idNoPainel = (origem: string) => `muse-${slug(origem)}`.slice(0, 80).replace(/-+$/, "");
-const chaveDeTitulo = (t: unknown) =>
-  normalizar(String(t ?? ""))
-    .replace(/\s+/g, " ")
-    .trim();
+const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+/** Distância em que um horário planejado é considerado perto de um agendamento real. */
+const PERTO_MIN = 60;
+/** Só o rótulo exato que o Muse escreve no começo do resumo; é metadado, não decide nada. */
+const tipoNoResumo = (r: string) => /^Tipo: (Principal|Opcional)\./.exec(r)?.[1]?.toLowerCase() ?? "";
+
+/** Junta o manifesto novo com o que já foi conferido: só o que mudou precisa de nova conferência. */
+export function juntarMateriais(antes: Obj[] = [], novos: Obj[] = []) {
+  const chave = (m: Obj) => m.arquivo || [m.nome, m.tipo, m.idioma].join("|");
+  const velhos = new Map(antes.map((m) => [chave(m), m]));
+  return novos.map((m) => {
+    const v = velhos.get(chave(m));
+    if (!v) return m;
+    if (v.marca === m.marca)
+      return { ...m, ...(v.anexado_em ? { anexado_em: v.anexado_em } : {}), ...(v.reconferir ? { reconferir: true } : {}) };
+    return { ...m, reconferir: true };
+  });
+}
 
 function lerArtigo(arquivo: Arquivo) {
   const linhas = arquivo.texto.split(/\r?\n/);
@@ -228,7 +257,10 @@ function pendenciasDa(p: Obj, arquivos: Arquivo[], artigos: Record<string, Arqui
           .filter((a) => !Object.values(artigos).includes(a))
           .map((a) => ({ nome: "Briefing visual", tipo: "documento", idioma: "", versao: 1, arquivo: a.caminho, alt: "" }))
       : [];
-  return [...declaradas, ...briefing];
+  return [...declaradas, ...briefing].map((m) => ({
+    ...m,
+    marca: sha256(JSON.stringify([m, arquivos.find((a) => a.caminho === m.arquivo)?.texto ?? ""])),
+  }));
 }
 
 export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }: Entrada): PlanoDeImportacao {
@@ -237,15 +269,17 @@ export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }
     novos: [],
     repetidos: [],
     atualizados: [],
+    vinculados: [],
+    substituidos: [],
+    colisoes: [],
     invalidos: [],
     ignorados: [],
     avisos: [],
     pendencias: [],
     resumo: {},
   };
-  const vistos = new Map<string, string>();
-  const titulos = new Set(existentes.ideias.map((i) => chaveDeTitulo(i.titulo)).filter(Boolean));
   const registros = new Map(existentes.importados.map((r) => [r.id, r]));
+  const reconciliacao = existentes.reconciliacao;
   const ocupado = (id: string) => {
     for (const c of COLECOES) {
       const doc = existentes[c].find((d) => d.id === id);
@@ -253,67 +287,131 @@ export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }
     }
     return null;
   };
+  interface Item {
+    origem: string;
+    tipo: "pauta" | "ideias" | "planejamento";
+    arquivo: string;
+    versao: string;
+    hash: string;
+    colecao: string;
+    doc: Obj;
+    materiais: Obj[];
+    original?: Obj;
+  }
+  const itens: Item[] = [];
 
-  function tratar(origem: Obj, arquivo: string, versao: string, hash: string, colecao: string, doc: Obj, materiais: Obj[]) {
-    const id = idNoPainel(origem.id);
-    if (vistos.has(id)) {
-      plano.invalidos.push({ arquivo, erros: [`o id colide com o de ${vistos.get(id)}`] });
-      return;
-    }
-    vistos.set(id, arquivo);
-    const resumo = { id, origem_id: origem.id, arquivo, titulo: doc.titulo, colecao, dia_sugerido: doc.dia_sugerido ?? "" };
-    const registro = (resultado: string, onde: string) => ({
+  /** Quem já usa este id no painel, se não for o mesmo item de origem. */
+  function donoDiferente(i: Item, id: string) {
+    const reg = registros.get(id),
+      doc = ocupado(id)?.doc;
+    if (reg && (reg.origem_id !== i.origem || (reg.tipo_origem && reg.tipo_origem !== i.tipo))) return String(reg.origem_id);
+    if (!doc) return "";
+    if (doc.muse_id !== i.origem || (doc.muse_tipo && doc.muse_tipo !== i.tipo))
+      return String(doc.muse_id || "item criado no painel");
+    return "";
+  }
+
+  function colidir(id: string, envolvidos: Obj[]) {
+    const hash = sha256(JSON.stringify(envolvidos));
+    plano.colisoes.push({ id, itens: envolvidos });
+    for (const e of envolvidos)
+      if (e.arquivo) plano.invalidos.push({ arquivo: e.arquivo, erros: [`colisão de identificador: ${e.origem_id} → ${id}`] });
+    const chave = `colisao-${id}`;
+    const antes = (existentes.conflitos ?? []).find((c) => c.id === chave);
+    if (antes?.hash === hash) return;
+    plano.gravar.push({
+      colecao: "conflitos",
+      id: chave,
+      doc: { tipo: "colisao", doc_id: id, commit, hash, itens: envolvidos, status: "aberto", criado_em: agora },
+    });
+  }
+
+  function tratar(i: Item) {
+    const id = idNoPainel(i.origem);
+    const resumo = {
+      id,
+      origem_id: i.origem,
+      arquivo: i.arquivo,
+      titulo: i.doc.titulo,
+      colecao: i.colecao,
+      tipo: i.tipo,
+      dia_sugerido: i.doc.dia_sugerido ?? "",
+    };
+    const antes = registros.get(id);
+    const materiais = juntarMateriais(antes?.materiais, i.materiais);
+    const registro = (resultado: string, onde: string, extra: Obj = {}) => ({
       colecao: "importados",
       id,
       doc: {
-        origem_id: origem.id,
-        arquivo,
-        contrato: versao,
+        origem_id: i.origem,
+        tipo_origem: i.tipo,
+        arquivo: i.arquivo,
+        contrato: i.versao,
         commit,
-        hash,
+        hash: i.hash,
         importado_em: agora,
         resultado,
         colecao: onde,
         materiais,
-        campos: camposDoGithub(doc),
+        campos: camposDoGithub(i.doc),
+        ...extra,
       },
     });
-    const antes = registros.get(id);
-    const lugar = ocupado(id);
-    if (materiais.length && antes?.hash !== hash) plano.pendencias.push({ ...resumo, materiais });
-    if (antes?.hash === hash) {
-      plano.repetidos.push(resumo);
+    const materiaisMudaram = JSON.stringify(materiais) !== JSON.stringify(antes?.materiais ?? []);
+    if (materiais.length && (!antes || materiaisMudaram)) plano.pendencias.push({ ...resumo, materiais });
+
+    // vínculos e substituições vêm da tabela, nunca do texto do item
+    const pauta = i.tipo === "planejamento" ? reconciliacao?.vinculos?.[i.origem] : undefined;
+    const saiu = i.tipo === "planejamento" ? reconciliacao?.substituidos?.[i.origem] : undefined;
+    if (pauta || saiu) {
+      const lista = pauta ? plano.vinculados : plano.substituidos;
+      lista.push({ ...resumo, ...(pauta ? { pauta } : { motivo: saiu }) });
+      if (antes?.hash !== i.hash)
+        plano.gravar.push(
+          registro(pauta ? "vinculado" : "substituido", "", {
+            planejamento: i.original,
+            ...(pauta ? { pauta, vinculado_a: idNoPainel(pauta) } : { motivo: saiu }),
+          }),
+        );
       return;
     }
-    if (antes && !lugar) {
-      // ela apagou o item: não volta sozinho
+
+    const lugar = ocupado(id);
+    const soMateriais = () => {
+      if (materiaisMudaram && antes) plano.gravar.push({ colecao: "importados", id, doc: { ...semId(antes), materiais } });
+    };
+    if (antes?.hash === i.hash || (antes && !lugar)) {
+      // igual ao que já entrou, ou ela apagou o item: não volta sozinho
       plano.repetidos.push(resumo);
+      soMateriais();
       return;
     }
     if (lugar) {
-      const campos = diferencas(lugar.doc, doc, antes?.campos);
+      const campos = diferencas(lugar.doc, i.doc, antes?.campos);
       if (!campos.length) {
         plano.repetidos.push(resumo);
         plano.gravar.push(registro(antes ? "mudou_fora_do_texto" : "ja_existia", lugar.colecao));
         return;
       }
+      soMateriais();
       const conflito = {
         doc_id: id,
         colecao: lugar.colecao,
-        arquivo,
+        arquivo: i.arquivo,
         commit,
-        hash,
+        hash: i.hash,
         campos,
-        do_github: camposDoGithub(doc),
+        do_github: camposDoGithub(i.doc),
         status: "aberto",
         criado_em: agora,
       };
       plano.atualizados.push({ ...resumo, colecao: lugar.colecao, campos });
-      plano.gravar.push({ colecao: "conflitos", id, doc: conflito });
+      const aberto = (existentes.conflitos ?? []).find((c) => c.id === id);
+      if (aberto?.hash !== i.hash) plano.gravar.push({ colecao: "conflitos", id, doc: conflito });
       return;
     }
     plano.novos.push(resumo);
-    plano.gravar.push({ colecao, id, doc }, registro("criado", colecao));
+    plano.gravar.push({ colecao: i.colecao, id, doc: i.doc }, registro("criado", i.colecao));
   }
 
   const ordenados = [...arquivos].sort((a, b) => (a.caminho < b.caminho ? -1 : a.caminho > b.caminho ? 1 : 0));
@@ -339,14 +437,17 @@ export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }
       else {
         const artigos = artigosDa(dados, arquivos, plano.avisos);
         const { colecao, doc } = documentoDaPauta(dados, a.caminho, artigos, hoje);
-        if (colecao === "rascunhos")
-          doc.opcao =
-            1 +
-            [...existentes.rascunhos, ...plano.gravar.filter((g) => g.colecao === "rascunhos").map((g) => g.doc)].filter(
-              (r) => r.categoria === "espontânea" && r.dia_sugerido === doc.dia_sugerido,
-            ).length;
         const hash = sha256([a.texto, ...Object.values(artigos).map((x) => x.texto)].join("\u0000"));
-        tratar(dados, a.caminho, versaoDe(dados)!, hash, colecao, doc, pendenciasDa(dados, arquivos, artigos));
+        itens.push({
+          origem: dados.id,
+          tipo: "pauta",
+          arquivo: a.caminho,
+          versao: versaoDe(dados)!,
+          hash,
+          colecao,
+          doc,
+          materiais: pendenciasDa(dados, arquivos, artigos),
+        });
       }
       continue;
     }
@@ -361,14 +462,12 @@ export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }
         plano.invalidos.push({ arquivo: `${a.caminho}#${n + 1}`, erros: erros.slice(0, 5) });
         return;
       }
-      const id = idNoPainel(i.id);
-      // mesmo título de uma ideia que não veio deste item: não duplica o banco
-      if (!registros.has(id) && !ocupado(id) && titulos.has(chaveDeTitulo(i.titulo))) {
-        plano.repetidos.push({ id, origem_id: i.id, arquivo: a.caminho, titulo: i.titulo, colecao: "ideias" });
+      if (tipo === "planejamento" && !reconciliacao) {
+        plano.ignorados.push({ arquivo: `${a.caminho}#${n + 1}`, motivo: "falta a tabela de reconciliação" });
         return;
       }
-      titulos.add(chaveDeTitulo(i.titulo));
-      const { id: codigo, horario_sugerido, fontes, resumo = "", ...campos } = i;
+      const { id: codigo, horario_sugerido, fontes, resumo = "", tipo_publicacao, ...campos } = i;
+      const principal = tipo === "planejamento" ? (tipo_publicacao ?? tipoNoResumo(resumo)) : "";
       const doc = {
         ...campos,
         codigo,
@@ -380,18 +479,74 @@ export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }
         status: "novo",
         criado: hoje,
         semana: hoje,
+        muse_id: codigo,
+        muse_tipo: tipo,
+        muse_arquivo: a.caminho,
+        ...(principal ? { tipo_publicacao: principal } : {}),
         ...(horario_sugerido ? { hora_planejada: horario_sugerido } : {}),
       };
-      tratar(i, a.caminho, CONTRATO_ATUAL, sha256(JSON.stringify(i)), "ideias", doc, []);
+      itens.push({
+        origem: codigo,
+        tipo,
+        arquivo: a.caminho,
+        versao: CONTRATO_ATUAL,
+        hash: sha256(JSON.stringify(i)),
+        colecao: "ideias",
+        doc,
+        materiais: [],
+        original: i,
+      });
     });
   }
 
-  // mesmo horário de um agendamento de fora não é repetição: só um aviso para conferir
+  // identidade: origem, tipo e id estável. Título igual não é repetição.
+  const porId = new Map<string, Item[]>();
+  for (const i of itens) {
+    const id = idNoPainel(i.origem);
+    porId.set(id, [...(porId.get(id) ?? []), i]);
+  }
+  for (const i of itens) {
+    const id = idNoPainel(i.origem);
+    const grupo = porId.get(id)!;
+    const dono = grupo.length === 1 ? donoDiferente(i, id) : "";
+    if (grupo.length > 1) {
+      if (grupo[0] === i)
+        colidir(
+          id,
+          grupo.map((x) => ({ origem_id: x.origem, tipo: x.tipo, arquivo: x.arquivo })),
+        );
+    } else if (dono)
+      colidir(id, [
+        { origem_id: i.origem, tipo: i.tipo, arquivo: i.arquivo },
+        { origem_id: dono, tipo: "painel", arquivo: "" },
+      ]);
+    else {
+      if (i.colecao === "rascunhos")
+        i.doc.opcao =
+          1 +
+          [...existentes.rascunhos, ...plano.gravar.filter((g) => g.colecao === "rascunhos").map((g) => g.doc)].filter(
+            (r) => r.categoria === "espontânea" && r.dia_sugerido === i.doc.dia_sugerido,
+          ).length;
+      tratar(i);
+    }
+  }
+
+  // perto de um agendamento real não é repetição: só um aviso para conferir
+  const agendados = [
+    ...(existentes.externos ?? []).map((e) => ({ data: e.data, hora: e.hora })),
+    ...existentes.rascunhos.filter((r) => r.agendar_data).map((r) => ({ data: r.agendar_data, hora: r.agendar_hora })),
+  ];
   for (const g of plano.gravar) {
-    const x = (existentes.externos ?? []).find(
-      (e) => e.data === g.doc.dia_sugerido && (!g.doc.hora_planejada || e.hora === g.doc.hora_planejada),
+    if (!(COLECOES as readonly string[]).includes(g.colecao)) continue;
+    const x = agendados.find(
+      (e) =>
+        e.data === g.doc.dia_sugerido &&
+        (!g.doc.hora_planejada || !e.hora || Math.abs(minutos(e.hora) - minutos(g.doc.hora_planejada)) <= PERTO_MIN),
     );
-    if (x && g.colecao !== "importados") plano.avisos.push(`${g.id}: já há um agendamento fora do painel em ${x.data} ${x.hora}`);
+    if (!x) continue;
+    const texto = `Há uma publicação agendada em ${x.data.slice(8)}/${x.data.slice(5, 7)}${x.hora ? ` às ${x.hora}` : ""}.`;
+    if (g.doc.muse_tipo === "planejamento") g.doc.aviso = texto;
+    plano.avisos.push(`${g.id}: ${texto}`);
   }
   for (const m of arquivos)
     if (
@@ -406,6 +561,9 @@ export function planejarImportacao({ arquivos, commit, existentes, hoje, agora }
     novos: plano.novos.length,
     repetidos: plano.repetidos.length,
     atualizados: plano.atualizados.length,
+    vinculados: plano.vinculados.length,
+    substituidos: plano.substituidos.length,
+    colisoes: plano.colisoes.length,
     invalidos: plano.invalidos.length,
     ignorados: plano.ignorados.length,
     pendencias: plano.pendencias.length,
@@ -422,10 +580,19 @@ export function resolverConflito(
   registro: Obj | undefined,
   escolha: "painel" | "github",
   agora: string,
-): { gravar: GravacaoDaImportacao[] } | { erro: string } {
+): { gravar: GravacaoDaImportacao[]; aviso?: string } | { erro: string } {
   if (conflito.status !== "aberto") return { erro: "Este conflito já foi resolvido." };
+  if (conflito.tipo === "colisao") return { erro: "Colisão de identificador: corrija o id na origem." };
   if (!atual) return { erro: "O item não existe mais no painel." };
   const gravar: GravacaoDaImportacao[] = [];
+  const mexido = conflito.campos.some((c: Obj) => String(atual[c.campo] ?? "") !== c.painel);
+  if (mexido) {
+    const campos = conflito.campos.map((c: Obj) => ({ ...c, painel: String(atual[c.campo] ?? "") }));
+    return {
+      gravar: [{ colecao: "conflitos", id: conflito.doc_id, doc: { ...semId(conflito), campos } }],
+      aviso: "O texto mudou no painel depois. Atualizei a comparação; confira e decida de novo.",
+    };
+  }
   if (escolha === "github") {
     if (["aprovado", "agendado", "publicado"].includes(atual.status) || atual.agendar_data || atual.status === "usado")
       return {

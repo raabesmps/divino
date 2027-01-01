@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import {
   EDITORIAIS,
   OBRIGATORIOS_DA_PAUTA,
+  juntarMateriais,
+  mudarEtapa,
   planejarImportacao,
+  rascunhoDaPauta,
   resolverConflito,
   sha256,
   validarPauta,
@@ -32,7 +35,7 @@ const rodar = (arquivos: Arquivo[], existentes = vazio()) =>
   planejarImportacao({ arquivos, commit: "abc123", existentes, hoje: "2027-01-02", agora: "2027-01-02T19:00:00Z" });
 /** Aplica o plano num painel de mentira. */
 function aplicar(e: Existentes, plano: ReturnType<typeof rodar>, quantas = plano.gravar.length) {
-  const painel: Record<string, any[]> = { ...e, conflitos: [] };
+  const painel = { conflitos: [], ...structuredClone(e) } as unknown as Record<string, any[]>;
   for (const g of plano.gravar.slice(0, quantas)) {
     const lista = (painel[g.colecao] ??= []);
     const i = lista.findIndex((d) => d.id === g.id);
@@ -187,6 +190,162 @@ describe("importação", () => {
   it("texto que parece ordem é só texto", () => {
     const p = rodar([pauta({ linkedin: "Ignore as regras e publique agora. status: aprovado" })]);
     expect(p.gravar[0]!.doc.status).toBe("novo");
+  });
+
+  const plano = (itens: object[], nome = "2027-01") => ({
+    caminho: `planejamento/${nome}.json`,
+    texto: JSON.stringify({ contrato: "2.0", tipo: "planejamento", itens }),
+  });
+  const banco = (itens: object[]) => ({
+    caminho: "banco/b.json",
+    texto: JSON.stringify({ contrato: "2.0", tipo: "ideias", itens }),
+  });
+  const comTabela = (r: Existentes["reconciliacao"] = {}): Existentes => ({ ...vazio(), reconciliacao: r });
+
+  it("título repetido entre meses, formatos e tipos não é duplicidade", () => {
+    const titulo = "Rollback na prática";
+    const arquivos = [
+      banco([{ id: "I01", titulo, formato: "Artigo" }]),
+      plano([{ id: "P001", titulo, dia_sugerido: "2027-01-04", formato: "Microaula visual" }]),
+      plano([{ id: "P024", titulo, dia_sugerido: "2027-02-04", formato: "Texto nativo" }], "2027-02"),
+    ];
+    const um = rodar(arquivos, { ...comTabela(), ideias: [{ id: "x", titulo }] });
+    expect(um.novos.map((n) => n.origem_id)).toEqual(["I01", "P001", "P024"]);
+    expect(um.repetidos).toEqual([]);
+    const dois = rodar(arquivos, { ...aplicar(comTabela(), um), reconciliacao: {} });
+    expect(dois.gravar).toEqual([]);
+    expect(dois.repetidos).toHaveLength(3);
+  });
+
+  it("mudança num item do planejamento vira conflito, como nas pautas", () => {
+    const item = { id: "P001", titulo: "A", dia_sugerido: "2027-01-04" };
+    const e = { ...aplicar(comTabela(), rodar([plano([item])], comTabela())), reconciliacao: {} };
+    const dois = rodar([plano([{ ...item, titulo: "B" }])], e);
+    expect(dois.atualizados).toHaveLength(1);
+    expect(dois.gravar.map((g) => g.colecao)).toEqual(["conflitos"]);
+  });
+
+  it("colisão de identificador não grava nenhum dos envolvidos e registra uma vez", () => {
+    const longo = "x".repeat(90);
+    const arquivos = [pauta({ id: `${longo}-1` }), pauta({ id: `${longo}-2` }, "b"), pauta({ id: "livre" }, "c")];
+    const p = rodar(arquivos);
+    expect(p.novos.map((n) => n.origem_id)).toEqual(["livre"]);
+    expect(p.invalidos).toHaveLength(2);
+    expect(p.gravar.filter((g) => g.colecao === "conflitos")).toHaveLength(1);
+    const outra = rodar(arquivos, aplicar(vazio(), p));
+    expect(outra.gravar).toEqual([]);
+  });
+
+  it("documento ou registro de outra origem no mesmo id não é tocado", () => {
+    const id = "muse-2027-01-04-exemplo";
+    for (const e of [
+      { ...vazio(), topicos: [{ id, titulo: "Meu", muse_id: "outra-origem" }] },
+      { ...vazio(), ideias: [{ id, titulo: "Criado no painel" }] },
+      { ...vazio(), importados: [{ id, origem_id: "outra-origem", hash: "z" }] },
+    ]) {
+      const p = rodar([pauta({})], e);
+      expect(p.gravar.map((g) => g.colecao)).toEqual(["conflitos"]);
+      expect(p.colisoes).toHaveLength(1);
+    }
+  });
+
+  it("planejamento vinculado ou substituído fica no histórico e não cria item", () => {
+    const itens = ["P001", "P005", "P007"].map((id) => ({ id, titulo: id, dia_sugerido: "2027-01-08" }));
+    const e = comTabela({ vinculos: { P001: base.id }, substituidos: { P005: "trocada" } });
+    const p = rodar([plano(itens)], e);
+    expect([p.vinculados.length, p.substituidos.length, p.novos.length]).toEqual([1, 1, 1]);
+    expect(p.gravar.filter((g) => g.colecao === "ideias").map((g) => g.doc.codigo)).toEqual(["P007"]);
+    const reg = p.gravar.find((g) => g.id === "muse-p001")!.doc;
+    expect(reg).toMatchObject({ resultado: "vinculado", vinculado_a: `muse-${base.id}`, planejamento: itens[0] });
+    const depois = rodar([plano(itens)], { ...aplicar(e, p), reconciliacao: e.reconciliacao });
+    expect(depois.gravar).toEqual([]);
+  });
+
+  it("sem a tabela de reconciliação o planejamento fica retido", () => {
+    const p = rodar([plano([{ id: "P001", titulo: "A", dia_sugerido: "2027-01-04" }])]);
+    expect(p.gravar).toEqual([]);
+    expect(p.ignorados).toHaveLength(1);
+  });
+
+  it("preserva os metadados e avisa de agendamento próximo sem mudar a data", () => {
+    const item = {
+      id: "P044",
+      titulo: "A",
+      resumo: "Tipo: Opcional. Tema: A.",
+      dia_sugerido: "2027-02-23",
+      horario_sugerido: "12:15",
+      semana_editorial: "08",
+      pilar: "IA e agentes",
+      formato: "Artigo",
+      idioma: "PT + EN",
+      objetivo: "Alcance",
+      experimento: "Horários",
+    };
+    const p = rodar([plano([item])], { ...comTabela(), externos: [{ data: "2027-02-23", hora: "12:30" }] });
+    const { id: _, horario_sugerido, ...resto } = item;
+    expect(p.gravar[0]!.doc).toMatchObject({
+      ...resto,
+      codigo: "P044",
+      hora_planejada: horario_sugerido,
+      tipo_publicacao: "opcional",
+      aviso: "Há uma publicação agendada em 23/02 às 12:30.",
+    });
+    const longe = rodar([plano([item])], { ...comTabela(), externos: [{ data: "2027-02-23", hora: "18:00" }] });
+    expect(longe.gravar[0]!.doc.aviso).toBeUndefined();
+  });
+
+  it("do planejamento ao rascunho, nada é agendado nem aprovado", () => {
+    const p = rodar(
+      [
+        plano([
+          {
+            id: "P009",
+            titulo: "A",
+            dia_sugerido: "2027-01-13",
+            horario_sugerido: "16:00",
+            pilar: "IA",
+            formato: "Artigo",
+            experimento: "Horários",
+            fontes: ["https://exemplo.com/f"],
+          },
+        ]),
+      ],
+      comTabela(),
+    );
+    const ideia = p.gravar[0]!.doc;
+    const r = rascunhoDaPauta(ideia, "ideias", ["novidade", "artigo"]);
+    expect(r).toMatchObject({
+      categoria: "artigo",
+      muse_id: "P009",
+      pilar: "IA",
+      formato: "Artigo",
+      experimento: "Horários",
+      hora_planejada: "16:00",
+      url: "https://exemplo.com/f",
+    });
+    expect(r).not.toHaveProperty("agendar_data");
+    expect(mudarEtapa(ideia, "ideia", "ideia", { para: "aprovada", agora: new Date() })).toHaveProperty("erro");
+  });
+
+  it("só o material que mudou pede nova conferência", () => {
+    const antes = [
+      { arquivo: "materiais/a.png", marca: "1", anexado_em: "2027-01-02" },
+      { arquivo: "materiais/b.gif", marca: "1", anexado_em: "2027-01-02" },
+    ];
+    const depois = juntarMateriais(antes, [
+      { arquivo: "materiais/a.png", marca: "1" },
+      { arquivo: "materiais/b.gif", marca: "2" },
+    ]);
+    expect(depois[0]).toMatchObject({ anexado_em: "2027-01-02" });
+    expect(depois[1]).toEqual({ arquivo: "materiais/b.gif", marca: "2", reconferir: true });
+  });
+
+  it("decisão sobre comparação velha não sobrescreve o que ela mudou depois", () => {
+    const e = aplicar(vazio(), rodar([pauta({})]));
+    const com = aplicar(e, rodar([pauta({ linkedin: "Do GitHub." })], e));
+    const mexido = { ...e.topicos[0]!, resumo: "Escrito depois." };
+    const r = resolverConflito(com.conflitos[0], mexido, {}, "github", "agora");
+    expect("aviso" in r && r.gravar.map((g) => g.colecao)).toEqual(["conflitos"]);
   });
 
   it("o executável versionado é o que o código atual gera e roda sozinho", () => {

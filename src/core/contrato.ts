@@ -44,6 +44,7 @@ export const CAMPOS_DA_IDEIA = [
   "categoria",
   "dia_sugerido",
   "fontes",
+  "tipo_publicacao",
   ...EDITORIAIS.filter((c) => c !== "artigos" && c !== "materiais" && c !== "revisao"),
 ] as const;
 
@@ -132,6 +133,8 @@ export function validarIdeia(i: any, tipo: "ideias" | "planejamento"): string[] 
     .filter((c) => !(CAMPOS_DA_IDEIA as readonly string[]).includes(c))
     .map((c) => `campo fora do contrato: ${c.slice(0, 40)}`);
   if (!texto(i.id)) erros.push("falta o id");
+  if (i.tipo_publicacao !== undefined && !["principal", "opcional"].includes(i.tipo_publicacao))
+    erros.push("tipo_publicacao precisa ser principal ou opcional");
   if (!texto(i.titulo)) erros.push("falta o título");
   if (i.fontes !== undefined && !fontesValidas(i.fontes)) erros.push("fontes precisa ser uma lista de endereços https");
   if (i.dia_sugerido != null && !diaValido(i.dia_sugerido)) erros.push("dia_sugerido não é uma data real");

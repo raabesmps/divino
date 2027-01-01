@@ -4756,7 +4756,18 @@ const ed = editorial({
     render();
   },
 });
-const imp = importacao({ D, esc, br, get, save, ask, toast, render: () => render(), today });
+const imp = importacao({
+  ref: (caminho) => db?.doc(caminho),
+  D,
+  esc,
+  br,
+  get,
+  save,
+  ask,
+  toast,
+  render: () => render(),
+  today,
+});
 const est = estrategia({
   D,
   esc,

@@ -631,6 +631,7 @@ dados.importacoes = [
     invalidos: 0,
   },
 ];
+(dados.config ??= []).push({ id: "reconciliacao_importacao", vinculos: {}, substituidos: {} });
 dados.conflitos = [
   {
     id: "muse-exemplo",
