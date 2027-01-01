@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src/core", "src/demo", "tests", "evals"]
+  "include": ["src/core", "src/importador", "src/demo", "tests", "evals"]
 }

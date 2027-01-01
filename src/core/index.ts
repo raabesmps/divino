@@ -13,3 +13,6 @@ export * from "./projeto5k";
 export * from "./historico";
 export * from "./editorial";
 export * from "./avaliacoes";
+export * from "./sha256";
+export * from "./contrato";
+export * from "./importacao";

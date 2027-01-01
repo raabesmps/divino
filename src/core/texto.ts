@@ -15,6 +15,27 @@ export const ehMiniAula = (categoria: unknown): boolean => /(^|· )mini-aula$/.t
 
 const CANAIS_DE_ARTIGO = ["medium", "medium_titulo", "devto", "devto_titulo"] as const;
 const ORIGEM_NO_MUSE = ["validacao", "muse_id", "muse_arquivo", "muse_criado_em"] as const;
+/** Planejamento e proveniência que seguem para o rascunho quando o item veio do Muse. */
+const PLANEJAMENTO_DO_MUSE = [
+  "muse_tipo",
+  "codigo",
+  "tipo_publicacao",
+  "aviso",
+  "pilar",
+  "serie",
+  "formato",
+  "objetivo",
+  "prioridade",
+  "idioma",
+  "canal",
+  "experimento",
+  "semana_editorial",
+  "hora_planejada",
+  "url",
+  "fonte",
+] as const;
+/** Sem categoria própria, o formato do planejamento decide. */
+const PELO_FORMATO: Record<string, string> = { Artigo: "artigo", "Microaula visual": "mini-aula" };
 
 /**
  * O que uma pauta, ideia ou nota leva para o rascunho quando vira post. A categoria "Muse · artigo"
@@ -32,9 +53,10 @@ export function rascunhoDaPauta(x: Record<string, any>, colecao: string, categor
         ? "mini-aula"
         : categorias.includes(doRadar)
           ? doRadar
-          : "novidade";
+          : (x.muse_id && PELO_FORMATO[x.formato]) || "novidade";
   const texto = [x.gancho || x.angulo || "", x.resumo || x.texto || ""].filter(Boolean).join("\n\n");
   const linkedin = x.url && !texto.includes(x.url) ? [texto, x.url].filter(Boolean).join("\n\n") : texto;
-  const extras = Object.fromEntries([...CANAIS_DE_ARTIGO, ...ORIGEM_NO_MUSE].filter((k) => x[k]).map((k) => [k, x[k]]));
+  const campos = [...CANAIS_DE_ARTIGO, ...ORIGEM_NO_MUSE, ...(x.muse_id ? PLANEJAMENTO_DO_MUSE : [])];
+  const extras = Object.fromEntries(campos.filter((k) => x[k]).map((k) => [k, x[k]]));
   return { categoria, linkedin, ...extras };
 }

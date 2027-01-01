@@ -1894,3 +1894,52 @@ Posts só de anúncio não têm totais agregados: valem apenas os dados do próp
 Há registro manual de seguidores no período.	There is a manual follower record in the period.
 Dados de anúncio	Ad data
 O fechamento das espontâneas (#) está pendente: a avaliação ainda não foi gravada.	The closing of the spontaneous posts (#) is pending: the review has not been saved yet.
+Importação	Import
+Última importação	Last import
+# · agente · commit	# · agent · commit
+# · manual · commit	# · manual · commit
+Nenhuma importação registrada por este importador ainda.	No import recorded by this importer yet.
+Novos	New
+Repetidos	Repeated
+Mudaram no GitHub	Changed on GitHub
+Inválidos	Invalid
+Próxima importação automática: # às #h.	Next automatic import: # at #h.
+Conflitos (#)	Conflicts (#)
+No painel	In the dashboard
+No GitHub	On GitHub
+Manter o do painel	Keep the dashboard version
+Usar o do GitHub	Use the GitHub version
+Nada para decidir.	Nothing to decide.
+Materiais para anexar à mão (#)	Materials to attach by hand (#)
+Nenhum material pendente.	No pending material.
+Já anexei	Attached
+Arquivos de pautas	Topic files
+Importar à mão	Import by hand
+Escolha arquivos do repositório de pautas (.json e, se houver artigo ou briefing, os .md). Primeiro aparece a prévia; nada é gravado sem a sua confirmação.	Choose files from the topics repository (.json and, if there is an article or brief, the .md files). A preview shows first; nothing is saved without your confirmation.
+Novo: {}	New: {}
+Conflito: {}	Conflict: {}
+Confirmar importação	Confirm import
+Fechar prévia	Close preview
+Nada a gravar.	Nothing to save.
+Importação concluída	Import finished
+Parou no meio. Rode de novo: o que já entrou não é repetido.	It stopped halfway. Run it again: what is already in is not repeated.
+Conflito resolvido	Conflict resolved
+Trocar o texto do painel pelo do GitHub?	Replace the dashboard text with the GitHub one?
+Texto de exemplo no painel.	Sample text in the dashboard.
+Texto de exemplo corrigido.	Fixed sample text.
+Pauta de exemplo com mudança no GitHub	Sample topic changed on GitHub
+Vinculados	Linked
+Substituídos	Replaced
+Identificador repetido: {}	Repeated identifier: {}
+Nada foi gravado. Corrija o id na origem.	Nothing was written. Fix the id at the source.
+Já conferi	Checked
+mudou, confira de novo	changed, check again
+Vinculado: {}	Linked: {}
+Substituído: {}	Replaced: {}
+muse-p#: Há uma publicação agendada em #/# às #:#.	muse-p#: A post is scheduled on #/# at #:#.
+Há uma publicação agendada em #/# às #:#.	A post is scheduled on #/# at #:#.
+Outra importação está em andamento. Tente em um minuto.	Another import is running. Try again in a minute.
+Nada foi gravado: {}	Nothing was written: {}
+O painel mudou depois da prévia. Confira a nova prévia.	The dashboard changed after the preview. Check the new preview.
+O texto mudou no painel depois. Atualizei a comparação; confira e decida de novo.	The text changed in the dashboard since then. I updated the comparison; check and decide again.
+Colisão de identificador: corrija o id na origem.	Identifier collision: fix the id at the source.

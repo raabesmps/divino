@@ -16,7 +16,8 @@
     "test:tela": "playwright test",
     "avaliar": "tsx evals/rodar.ts",
     "vazou": "node scripts/vazou.mjs",
-    "privado": "node scripts/construir.mjs privado"
+    "privado": "node scripts/construir.mjs privado",
+    "importador": "esbuild src/importador/cli.ts --bundle --platform=node --format=esm --charset=utf8 --legal-comments=none --outfile=ferramentas/importador.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
