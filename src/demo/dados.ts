@@ -1,4 +1,4 @@
-import { diasEntre, iso, somarDias } from "../core";
+import { diasEntre, fundirHistorico, iso, somarDias } from "../core";
 
 /** Tudo aqui é inventado: pessoa, empresas, números, notícias e endereços. As datas acompanham o dia de hoje. */
 type Doc = { id: string } & Record<string, unknown>;
@@ -67,8 +67,53 @@ const metrica = (n: number, i: number): Doc => {
     salvamentos: 1 + (i % 4),
     envios: i % 2,
     url: url(`posts/${i}`),
+    // cenários da comparação: confirmado orgânico, impulsionado, só anúncio e sem confirmação
+    ...(i % 4 === 0 ? { impulso: "não impulsionado" } : {}),
+    ...(i === 5 ? { patrocinado: "sim", impulso: "impulsionado", gasto: 30, ads_impressoes: 800, ads_cliques: 12 } : {}),
+    ...(i === 9 ? { impulso: "só anúncio" } : {}),
   };
 };
+
+/** Séries diárias sintéticas, passando pela mesma regra do painel real. */
+function historicosInventados(): Doc[] {
+  const agora = new Date();
+  return Array.from({ length: 16 }, (_, i) => metrica(2 + i * 4, i)).flatMap((linha, i) => {
+    // m6 fica sem coleta (erro simulado) e m7 ainda não foi lido
+    if (i === 6 || i === 7) return [];
+    const total = Number(linha.impressoes);
+    const dias = Object.fromEntries(
+      [1, 2, 3, 5, 7, 10, 14, 21, 28]
+        // m3 só tem série a partir do décimo dia e m4 não tem o sétimo
+        .filter((n) => !(i === 3 && n < 10) && !(i === 4 && n === 7))
+        .map((n) => {
+          const parte = Math.min(1, 0.35 + Math.log10(n + 1) * 0.45);
+          const v = (x: unknown) => Math.round(Number(x) * parte);
+          return [
+            somarDias(String(linha.data), n),
+            [
+              v(total),
+              v(linha.alcance),
+              v(linha.seguidores_novos),
+              // m2 tem dados parciais
+              i === 2 ? null : v(linha.reacoes),
+              v(linha.comentarios),
+              v(linha.reposts),
+              v(linha.salvamentos),
+              0,
+              v(total * 0.01),
+            ],
+          ];
+        }),
+    );
+    const h = fundirHistorico(
+      undefined,
+      { id: linha.id, zernio_id: `sintetico-${i}`, data: String(linha.data), hora: String(linha.hora) },
+      { api: "sintético", atrasada: false, dias },
+      agora,
+    )!;
+    return [{ id: linha.id, ...h, sintetico: true }];
+  });
+}
 const run = (agente: string, n: number, hora: string, resumo: string, duracao_s?: number): Doc => ({
   id: `x-${agente}-${d(-n)}-${hora.replace(":", "")}`,
   agente,
@@ -324,6 +369,13 @@ export const dados: Record<string, Doc[]> = {
   insights: [],
   config: [
     {
+      id: "coleta_historico",
+      quando: new Date().toISOString(),
+      gravados: 14,
+      restantes: 1,
+      falhas: { m6: { n: 1, em: new Date().toISOString(), erro: "Falha simulada do Zernio." } },
+    },
+    {
       id: "agenda_novidades",
       quando: hoje,
       rodada: `${hoje}-demo`,
@@ -368,6 +420,7 @@ export const dados: Record<string, Doc[]> = {
     },
   ],
   seguidores: seguidoresInventados(),
+  historico: historicosInventados(),
   compromissos: [],
   vagas: [
     vaga("aurora", "Aurora Fictícia", "Desenvolvedora PHP Laravel", "PHP, Laravel, Vue.js", 91),

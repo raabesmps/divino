@@ -29,3 +29,5 @@ A Metrics subsection that tracks LinkedIn followers from 585 (2026-12-29) to 5,0
 ## Rollback
 
 Republish the previous artifact version. `config/projeto5k` stays in the database and the old version ignores it.
+
+Per-post comparison and the D+1, D+7 and D+28 snapshots are described in [historico.md](historico.md).

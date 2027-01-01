@@ -29,3 +29,5 @@ Janelas de 7, 14 e 30 dias: variação entre a leitura mais antiga dentro da jan
 ## Rollback
 
 Republicar a versão anterior do artefato. `config/projeto5k` fica no banco e é ignorado pela versão antiga.
+
+A comparação por post e os snapshots D+1, D+7 e D+28 estão em [historico.md](historico.md).

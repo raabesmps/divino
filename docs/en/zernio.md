@@ -21,3 +21,5 @@ The dashboard uses API v1. According to Zernio's documentation, `https://mcp.zer
 ## Rollback
 
 Keep the published HTML and a data export before publishing. To go back, publish the saved HTML to the same artifact. The new fields are ignored by the previous version, so no data needs migrating.
+
+Only the daily series per post uses a v2 operation (`metrics_get_post_metrics`) through the current connector; the full migration is still pending. See [historico.md](historico.md).

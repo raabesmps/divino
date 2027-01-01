@@ -1309,3 +1309,86 @@ Out	Oct
 Nov	Nov
 Dez	Dec
 zernio
+Comparar	Compare
+impulsionado	boosted
+Gráfico de seguidores	Follower chart
+Comparação de posts	Post comparison
+Idade do post	Post age
+Distribuição	Distribution
+Ordenar por	Sort by
+Posts na mesma idade	Posts at the same age
+Cobertura	Coverage
+D+#	D+#
+Acumulado	Latest total
+De	From
+Até	To
+Distribuição: tudo	Distribution: all
+orgânico	organic
+pago	paid
+misto	mixed
+desconhecido	unknown
+Ordenar por: tudo	Sort by: date
+Engajamento por impressão	Engagement per impression
+Engajamento por alcance	Engagement per reach
+Salvamentos por impressão	Saves per impression
+Compartilhamentos por impressão	Shares per impression
+Cliques por impressão	Clicks per impression
+Seguidores por mil impressões	Followers per thousand impressions
+Visitas por mil impressões	Visits per thousand impressions
+Baixar resumo	Download summary
+# de # post(s) elegível(is) têm número em {}. D+# é o total do dia seguinte à publicação, não # horas exatas. Envios não vêm do Zernio.	# of # eligible post(s) have numbers at {}. D+# is the total on the day after publishing, not exactly # hours. Sends don't come from Zernio.
+Posts em {}	Posts at {}
+Impressões em {}, por data	Impressions at {}, by date
+Interações em {}, por data	Interactions at {}, by date
+Engaj./impr.	Eng./impr.
+Engaj./alcance	Eng./reach
+Seguid./mil	Foll./1k
+○ orgânico	○ organic
+… pendente	… pending
+? desconhecido	? unknown
+◐ dados parciais	◐ partial data
+— sem cobertura histórica	— no historical coverage
+◐ misto	◐ mixed
+✓ disponível	✓ available
+! erro de coleta	! collection error
+↻ a coletar	↻ to be collected
+$ pago	$ paid
+Mediana de impressões por formato	Median impressions by format
+# post(s)	# post(s)
+Mediana de impressões por categoria	Median impressions by category
+# post(s), amostra pequena	# post(s), small sample
+Posts por distribuição	Posts by distribution
+Cobertura dos snapshots	Snapshot coverage
+Idade	Age
+Última coleta do histórico em #: # gravado(s), # com erro, # na fila.	Last history collection on #: # saved, # with errors, # queued.
+Métricas por idade	Metrics by age
+abrir no LinkedIn	open on LinkedIn
+Métrica	Metric
+Seguidores atribuídos	Attributed followers
+dia #, lido em #, sintético	day #, read on #, synthetic
+Impressões dia a dia (total acumulado)	Impressions day by day (running total)
+custo por clique pago: R$ #	cost per paid click: R$ #
+Sem série diária guardada para este post.	No daily series stored for this post.
+Confirmação de impulsionamento	Boost confirmation
+não impulsionado	not boosted
+só anúncio	ad only
+Impulsionamento: início	Boost: start
+Impulsionamento: fim	Boost: end
+Impressões do anúncio	Ad impressions
+Cliques do anúncio	Ad clicks
+Histórico ainda não coletado. Use “Atualizar do Zernio”.	History not collected yet. Use “Refresh from Zernio”.
+Sem números nesta idade para os filtros escolhidos.	No numbers at this age for these filters.
+Nenhum post nos filtros.	No posts match the filters.
+sem informação	no information
+Post sem título	Untitled post
+, publicado perto da virada do dia UTC	, published near the UTC day change
+, revisado	, revised
+impulsionado de #	boosted from #
+impulsionado de # a #	boosted from # to #
+a coletar	to be collected
+disponível	available
+erro de coleta	collection error
+dados parciais	partial data
+sem cobertura histórica	no historical coverage
+# histórico(s) com erro	# history item(s) failed
+# histórico(s) na fila	# history item(s) queued

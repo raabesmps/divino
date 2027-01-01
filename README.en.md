@@ -88,8 +88,8 @@ What each one reads, writes and decides alone is in the [agent profiles](docs/en
 
 | Question | Status |
 | --- | --- |
-| Do the rules work? | Yes: 158 tests |
-| Does the interface work in both languages, on desktop and mobile? | Yes: 33 browser tests |
+| Do the rules work? | Yes: 182 tests |
+| Does the interface work in both languages, on desktop and mobile? | Yes: 38 browser tests |
 | Does Muricy understand requests? | **I don't know yet.** The 24 cases are ready but have not run against a model |
 | How much does each agent work per week? | Measured: runs and minutes, by the platform's clock |
 | How much does it cost per month? | **Can't be measured.** I tested it on 30 December 2026: scheduled tasks don't report the tokens they use |
