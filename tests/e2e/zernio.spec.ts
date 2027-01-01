@@ -133,3 +133,31 @@ test("falha na série vira erro de coleta, sem número inventado e sem derrubar 
   await expect(linha).toContainText("erro de coleta");
   await expect(linha).not.toContainText("123");
 });
+
+test("sem trava nada é gravado no histórico e o bloqueio aparece", async ({ page }) => {
+  await page.addInitScript(() => ((window as any).travaDeTeste = "fora"));
+  await abrir(page, {
+    analytics_get_analytics: lista([antigo()]),
+    metrics_get_post_metrics: dias([10, 111], [4, 222]),
+  });
+  await expect(page.locator(".zline").first()).toContainText("Atualizado do Zernio");
+  const linha = await comparacao(page);
+  await expect(page.getByRole("alert").filter({ hasText: "Histórico bloqueado" })).toBeVisible();
+  await expect(linha).toContainText("a coletar");
+  await expect(linha).not.toContainText("222");
+});
+
+test("reconsultar à mão traz a correção e mostra o original", async ({ page }) => {
+  await abrir(page, {
+    analytics_get_analytics: lista([antigo()]),
+    metrics_get_post_metrics: dias([10, 111], [4, 222]),
+  });
+  const linha = await comparacao(page);
+  await expect(linha).toContainText("222");
+  await page.evaluate((r) => ((window as any).zernioDeTeste.metrics_get_post_metrics = r), dias([10, 111], [4, 333]));
+  await linha.getByRole("button").click();
+  await page.getByRole("button", { name: "Reconsultar no Zernio" }).click();
+  await expect(page.getByText("Histórico atualizado.")).toBeVisible();
+  await expect(linha).toContainText("333");
+  await expect(page.locator(".p5k")).toContainText("original: 222 impressões");
+});

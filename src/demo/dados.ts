@@ -69,7 +69,16 @@ const metrica = (n: number, i: number): Doc => {
     url: url(`posts/${i}`),
     // cenários da comparação: confirmado orgânico, impulsionado, só anúncio e sem confirmação
     ...(i % 4 === 0 ? { impulso: "não impulsionado" } : {}),
-    ...(i === 5 ? { patrocinado: "sim", impulso: "impulsionado", gasto: 30, ads_impressoes: 800, ads_cliques: 12 } : {}),
+    ...(i === 5
+      ? {
+          patrocinado: "sim",
+          impulso: "impulsionado",
+          gasto: 30,
+          ads_origem: "relatório de anúncios",
+          ads_impressoes: 800,
+          ads_cliques: 12,
+        }
+      : {}),
     ...(i === 9 ? { impulso: "só anúncio" } : {}),
   };
 };

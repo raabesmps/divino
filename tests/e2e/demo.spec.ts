@@ -255,6 +255,21 @@ test.describe("Comparar posts", () => {
     expect(resumo.medidos).toBeLessThanOrEqual(resumo.elegiveis);
   });
 
+  for (const width of [1280, 390])
+    test(`em inglês não sobra texto sem tradução na comparação e no detalhe: ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/en/#metricas");
+      await page.locator('[data-a="mtab"][data-id="hist"]').click();
+      const posts = page.locator('.p5k [data-a="hpost"][aria-expanded]');
+      const total = await posts.count();
+      for (let i = 0; i < total; i++) {
+        await posts.nth(i).click();
+        await expect(page.locator('[data-a="hre"]')).toBeVisible();
+      }
+      expect(await page.evaluate(() => [...(window as any).semTraducao])).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+
   test("cabe no celular", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await abrir(page);

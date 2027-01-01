@@ -1,20 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
+  TTL_TRAVA,
   acumulado,
+  anuncio,
   coletarSerie,
   comparar,
   custoPorResultado,
   distribuicao,
   elegiveis,
   fundirHistorico,
+  gravarComTrava,
+  horasAteFimDeD1,
   indicadores,
   mediana,
   normalizarSerie,
+  pertoDaVirada,
   resumoParaAnalise,
+  serieVigente,
   situacaoDoMarco,
   vigente,
   type Historico,
   type Publicacao,
+  type RefComTrava,
 } from "../../src/core/historico";
 import { somarDias } from "../../src/core/datas";
 
@@ -161,7 +168,7 @@ describe("distribuição e indicadores", () => {
     expect(indicadores(m)).toMatchObject({ interacoes: 1, engajamento_impressoes: null, engajamento_alcance: null });
     expect(indicadores(acumulado({ impressoes: 10 })).interacoes).toBeNull();
     expect(custoPorResultado({ gasto: 20 })).toBeNull();
-    expect(custoPorResultado({ gasto: 20, ads_cliques: 4 })).toBe(5);
+    expect(custoPorResultado({ gasto: 20, ads_cliques: 4, ads_origem: "relatório de anúncios" })).toBe(5);
   });
   it("calcula as taxas sobre o denominador certo", () => {
     const m = acumulado({
@@ -206,7 +213,144 @@ describe("comparação", () => {
   it("a saída para análise separa orgânico de misto e é determinística", () => {
     const r = resumoParaAnalise(linhas, hs, "acumulado", {}, agora);
     expect(r.grupos.map((g) => g.distribuicao)).toEqual(["organico", "misto", "desconhecido"]);
-    expect(r.limitacoes.join()).toContain("Amostra insuficiente");
+    expect(r.limitacoes.join()).toContain("Amostra orgânica insuficiente");
     expect(resumoParaAnalise([...linhas].reverse(), hs, "acumulado", {}, agora)).toEqual(r);
+  });
+});
+
+/** Documento com trava de mentira: cobre as regras do painel, não prova a concorrência do ambiente real. */
+function documento(op: { fromCache?: boolean; falhaAoGravar?: boolean; semTrava?: boolean } = {}) {
+  const estado = { dado: undefined as Historico | undefined, dono: "", ate: 0, gravacoes: 0, agora: 0 };
+  const ref: RefComTrava = {
+    acquire: async ({ holder, ttlMs }) => {
+      if (estado.dono && estado.dono !== holder && estado.ate > estado.agora) return { acquired: false };
+      Object.assign(estado, { dono: holder, ate: estado.agora + ttlMs });
+      return { acquired: true };
+    },
+    get: async () => ({ exists: !!estado.dado, data: () => estado.dado, metadata: { fromCache: !!op.fromCache } }),
+    set: async (x) => {
+      if (op.falhaAoGravar) throw { code: "unavailable" };
+      estado.gravacoes++;
+      estado.dado = x;
+    },
+  };
+  if (op.semTrava) delete ref.acquire;
+  return { ref, estado };
+}
+const fundir = (atual?: Historico) => fundirHistorico(atual, pub, completa, agora);
+
+describe("R01: gravação só sob a trava", () => {
+  it("grava, e repetir não muda nada", async () => {
+    const d = documento();
+    expect(await gravarComTrava(d.ref, "a", fundir, () => 0)).toBe("gravado");
+    expect(await gravarComTrava(d.ref, "a", fundir, () => 0)).toBe("sem_mudanca");
+    expect(d.estado.gravacoes).toBe(1);
+  });
+  it("sem acquire, ou com acquire que falha, não grava", async () => {
+    const semTrava = documento({ semTrava: true });
+    expect(await gravarComTrava(semTrava.ref, "a", fundir)).toBe("trava_indisponivel");
+    const quebrada = documento();
+    quebrada.ref.acquire = async () => Promise.reject({ code: "unavailable" });
+    expect(await gravarComTrava(quebrada.ref, "a", fundir)).toBe("trava_indisponivel");
+    expect(semTrava.estado.gravacoes + quebrada.estado.gravacoes).toBe(0);
+  });
+  it("outra aba com a trava é disputa; depois que vence, grava", async () => {
+    const d = documento();
+    await d.ref.acquire!({ holder: "b", ttlMs: 1000 });
+    expect(await gravarComTrava(d.ref, "a", fundir, () => 0)).toBe("disputa");
+    d.estado.agora = 1001;
+    expect(await gravarComTrava(d.ref, "a", fundir, () => 0)).toBe("gravado");
+  });
+  it("demora entre ler e gravar, ou trava perdida, aborta", async () => {
+    const lento = documento();
+    let t = 0;
+    expect(await gravarComTrava(lento.ref, "a", fundir, () => (t += TTL_TRAVA))).toBe("disputa");
+    const perdida = documento();
+    const r = await gravarComTrava(perdida.ref, "a", (x) => {
+      Object.assign(perdida.estado, { dono: "b", ate: TTL_TRAVA });
+      return fundir(x);
+    });
+    expect(r).toBe("disputa");
+    expect(lento.estado.gravacoes + perdida.estado.gravacoes).toBe(0);
+  });
+  it("leitura do cache e falha ao gravar viram erro", async () => {
+    await expect(gravarComTrava(documento({ fromCache: true }).ref, "a", fundir)).rejects.toMatchObject({ code: "cache" });
+    const falha = documento({ falhaAoGravar: true });
+    await expect(gravarComTrava(falha.ref, "a", fundir)).rejects.toMatchObject({ code: "unavailable" });
+    expect(falha.estado.dado).toBeUndefined();
+  });
+});
+
+describe("R02: revisões", () => {
+  const parcial = fundirHistorico(undefined, pub, serie(dia("2027-01-05", 100, { likes: undefined })), agora)!;
+  const revisado = fundirHistorico(
+    parcial,
+    pub,
+    normalizarSerie({ timeline: [{ date: "2027-01-05", impressions: 100, reach: 90, likes: 7, comments: 2 }] }),
+    new Date("2027-02-11T12:00:00Z"),
+  )!;
+  it("métrica que chega depois recalcula a qualidade e registra API e data, sem tocar no original", () => {
+    expect(vigente(revisado, "d1")).toMatchObject({
+      qualidade: "completa",
+      api: "v1:post-timeline",
+      revisado_em: "2027-02-11T12:00:00.000Z",
+      original: { qualidade: "parcial", api: "v2:metrics/posts", metricas: { reacoes: null } },
+    });
+    expect(situacaoDoMarco(pub, revisado, "d1", agora)).toBe("disponivel");
+    expect(revisado.snapshots.d1).toEqual(parcial.snapshots.d1);
+  });
+  it("a série vigente acompanha o indicador e guarda o valor capturado", () => {
+    const r = fundirHistorico(parcial, pub, serie(dia("2027-01-05", 130)), agora)!;
+    expect(serieVigente(r)[0]).toMatchObject({ dia: "2027-01-05", revisado: true });
+    expect(serieVigente(r)[0]!.valores[0]).toBe(vigente(r, "d1")!.metricas.impressoes);
+    expect(serieVigente(r)[0]!.original[0]).toBe(100);
+    expect(fundirHistorico(r, pub, serie(dia("2027-01-05", 130)), agora)).toBeNull();
+  });
+  it("post completo é relido uma única vez depois da janela da série", () => {
+    const cedo = fundirHistorico(undefined, pub, completa, new Date("2027-02-03T12:00:00Z"))!;
+    const fila = (h: Historico, quando: string) => elegiveis([pub], new Map([["p1", h]]), new Date(quando)).agora;
+    expect(fila(cedo, "2027-02-05T12:00:00Z")).toEqual([]);
+    expect(fila(cedo, "2027-02-10T12:00:00Z")).toHaveLength(1);
+    const relido = fundirHistorico(cedo, pub, completa, agora)!;
+    expect(fila(relido, "2027-03-20T12:00:00Z")).toEqual([]);
+  });
+});
+
+describe("R03 a R05: amostra, datas e anúncio", () => {
+  const post = (i: number, extra: object = {}) => ({
+    id: `q${i}`,
+    data: "2027-01-04",
+    hora: "12:00",
+    categoria: "tech",
+    formato: "texto",
+    impressoes: 100 + i,
+    reacoes: 1,
+    comentarios: 0,
+    reposts: 0,
+    salvamentos: 0,
+    impulso: "não impulsionado",
+    ...extra,
+  });
+  const resumo = (linhas: object[]) => resumoParaAnalise(linhas, new Map(), "acumulado", {}, agora);
+  it("a amostra mínima vale para os valores de cada indicador", () => {
+    const linhas = [0, 1, 2, 3, 4].map((i) => post(i, i === 0 ? { salvamentos: undefined } : {}));
+    const g = resumo(linhas).grupos[0]!.por_formato[0]!;
+    expect(g.posts_medidos).toBe(5);
+    expect(g.impressoes).toEqual({ n: 5, amostra_suficiente: true, mediana: 102 });
+    expect(g.engajamento_impressoes).toEqual({ n: 4, amostra_suficiente: false, mediana: null });
+  });
+  it("só anúncio declarado não vira métrica de anúncio nem desempenho", () => {
+    const declarado = post(1, { impulso: "só anúncio", ads_impressoes: 500, ads_cliques: 5, gasto: 10 });
+    expect(anuncio(declarado)).toBeNull();
+    const r = resumo([declarado]);
+    expect(r.grupos).toEqual([]);
+    expect(r.anuncios).toMatchObject({ posts_com_anuncio_declarado: 1, com_dados_do_anuncio: 0, sem_dados_suficientes: 1 });
+    expect(anuncio({ ...declarado, ads_origem: "relatório de anúncios" })).toMatchObject({ ctr: 0.01, custo_por_clique: 2 });
+    expect(anuncio({ ads_origem: "relatório de anúncios", impressoes: 900 })).toBeNull();
+  });
+  it("marca a virada do dia e não chama D+1 de 24 horas", () => {
+    expect([pertoDaVirada("19:59"), pertoDaVirada("20:00"), pertoDaVirada(undefined)]).toEqual([false, true, false]);
+    expect([horasAteFimDeD1("12:00"), horasAteFimDeD1("23:00"), horasAteFimDeD1()]).toEqual([33, 22, null]);
+    expect(resumo([post(1, { hora: "22:10" })]).perto_da_virada).toEqual([{ data: "2027-01-04", hora: "22:10" }]);
   });
 });

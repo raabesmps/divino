@@ -1392,3 +1392,28 @@ dados parciais	partial data
 sem cobertura histórica	no historical coverage
 # histórico(s) com erro	# history item(s) failed
 # histórico(s) na fila	# history item(s) queued
+# de # post(s) elegível(is) têm número em D+#. D+# é o total do dia seguinte à publicação, não # horas exatas. O Zernio não informa o fuso das datas; aqui elas são tratadas como UTC. Envios não vêm do Zernio.	# of # eligible post(s) have a number at D+#. D+# is the total on the day after publishing, not exactly # hours. Zernio does not state the time zone of the dates; they are treated as UTC here. Sends are not provided by Zernio.
+# de # post(s) elegível(is) têm número em Acumulado. D+# é o total do dia seguinte à publicação, não # horas exatas. O Zernio não informa o fuso das datas; aqui elas são tratadas como UTC. Envios não vêm do Zernio.	# of # eligible post(s) have a number in Running total. D+# is the total on the day after publishing, not exactly # hours. Zernio does not state the time zone of the dates; they are treated as UTC here. Sends are not provided by Zernio.
+Um número que não aparece é procurado sozinho por # dias e mais uma vez após # dias. Depois disso, abra o post e use “Reconsultar no Zernio”.	A missing number is looked for automatically for # days and once more after # days. After that, open the post and use “Check Zernio again”.
+amostra insuficiente	not enough values
+# valor(es) em # post(s)	# value(s) in # post(s)
+não é evidência de desempenho orgânico	is not evidence of organic performance
+Mediana a partir de # valores. Posts de anúncio ficam de fora.	Median from # values up. Ad posts are left out.
+Reconsultar no Zernio	Check Zernio again
+Se as datas forem UTC, D+# cobre no máximo cerca de # h após a publicação.	If the dates are UTC, D+# covers at most about # h after publishing.
+Anúncio (relatório de anúncios): # impressões, # cliques, CTR #%, custo por clique pago: R$ #	Ad (ads report): # impressions, # clicks, CTR #%, cost per paid click: R$ #
+Sem dados suficientes do anúncio. Os números abaixo são o total do post, não do anúncio.	Not enough ad data. The numbers below are the post total, not the ad's.
+perto da virada do dia	near the day change
+Publicado às #, perto da virada do dia.	Published at #, near the day change.
+Sem hora registrada.	No time recorded.
+Origem dos números do anúncio	Source of the ad numbers
+relatório de anúncios	ads report
+Histórico atualizado.	History updated.
+Nada novo para guardar.	Nothing new to store.
+A consulta falhou: {}	The check failed: {}
+Histórico bloqueado: {}	History blocked: {}
+Outra aba está gravando este histórico. Tente de novo em instantes.	Another tab is saving this history. Try again in a moment.
+Este post não tem identificador do Zernio.	This post has no Zernio identifier.
+Espere a coleta em andamento terminar.	Wait for the running collection to finish.
+, revisado em #; original: # impressões, lido em #, {}	, revised on #; original: # impressions, read on #, {}
+revisado, original #	revised, original #

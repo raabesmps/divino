@@ -1,14 +1,19 @@
 /** Aba “Comparar” das métricas. As contas estão em src/core/historico.ts; aqui só se desenha. */
 import {
   AMOSTRA_MINIMA,
+  DIAS_DE_INSISTENCIA,
+  DIAS_DE_SERIE,
   MARCOS,
+  anuncio,
   comoPublicacao,
   comparar,
-  custoPorResultado,
   distribuicao,
   indicadores,
-  mediana,
+  horasAteFimDeD1,
+  medianas,
+  pertoDaVirada,
   resumoParaAnalise,
+  serieVigente,
   situacaoDoMarco,
   vigente,
   acumulado,
@@ -73,7 +78,7 @@ export const resumoDaTela = (linhas, historicos, F, agora) => {
   return resumoParaAnalise(linhas, historicos, corte, filtro, agora);
 };
 
-export function telaHistorico({ linhas, historicos, F, coleta, agora, sel, uniq, esc, br, fmt, pct, link, vazio }) {
+export function telaHistorico({ linhas, historicos, F, coleta, ocupado, agora, sel, uniq, esc, br, fmt, pct, link, vazio }) {
   const { corte, filtro, ordem } = filtroDe(F);
   const falhas = coleta?.falhas || {};
   const nd = '<span class="p5k-nd">—</span>';
@@ -118,21 +123,32 @@ export function telaHistorico({ linhas, historicos, F, coleta, agora, sel, uniq,
   const evolucao = (campo) =>
     barras(
       porData.map((i) => [
-        br(i.linha.data).slice(0, 5),
+        `${br(i.linha.data).slice(0, 5)} ${DISTRIBUICAO[i.distribuicao][0]}`,
         campo === "impressoes" ? i.metricas.impressoes : indicadores(i.metricas).interacoes,
       ]),
     );
-  const porGrupo = (campo) =>
-    barras(
-      [...new Set(medidos.map((i) => i.linha[campo] || "sem informação"))].sort().map((g) => {
-        const l = medidos.filter((i) => (i.linha[campo] || "sem informação") === g);
-        return [
-          esc(g),
-          mediana(l.map((i) => i.metricas.impressoes)),
-          `${l.length} post(s)${l.length < AMOSTRA_MINIMA ? ", amostra pequena" : ""}`,
-        ];
-      }),
-    );
+  // uma distribuição por vez: anúncio, misto e desconhecido nunca se somam ao orgânico
+  const porGrupo = (campo) => {
+    const blocos = ["organico", "misto", "desconhecido"]
+      .map((d) => {
+        const grupos = medianas(
+          medidos.filter((i) => i.distribuicao === d),
+          campo,
+        );
+        if (!grupos.length) return "";
+        const itens = grupos
+          .map((g) => {
+            const e = g.impressoes;
+            return `<li><span>${esc(g.nome)}</span> <b>${e.amostra_suficiente ? fmt(Math.round(e.mediana)) : "amostra insuficiente"}</b> <span class="small muted">${e.n} valor(es) em ${g.posts_medidos} post(s)</span></li>`;
+          })
+          .join("");
+        return `<h3 class="small">${selo(d)}${d === "organico" ? "" : " não é evidência de desempenho orgânico"}</h3><ul class="small">${itens}</ul>`;
+      })
+      .join("");
+    return blocos
+      ? `${blocos}<div class="small muted">Mediana a partir de ${AMOSTRA_MINIMA} valores. Posts de anúncio ficam de fora.</div>`
+      : vazio("Sem números nesta idade para os filtros escolhidos.");
+  };
   const porDistribuicao = barras(
     Object.entries(DISTRIBUICAO).map(([k, [s, n]]) => [`${s} ${n}`, c.itens.filter((i) => i.distribuicao === k).length]),
   );
@@ -152,7 +168,7 @@ export function telaHistorico({ linhas, historicos, F, coleta, agora, sel, uniq,
     .map((i) => {
       const m = i.metricas,
         x = m && indicadores(m);
-      return `<tr><td>${br(i.linha.data)}</td><td><button class="mini" data-a="hpost" data-id="${esc(i.linha.id)}" aria-expanded="${F.h_post === i.linha.id}">${titulo(i.linha)}</button> ${selo(i.distribuicao)}</td><td>${estado(i.situacao)}</td><td class="n">${num(m?.impressoes)}</td><td class="n">${num(x ? x.interacoes : null)}</td><td class="n">${taxa(x ? x.engajamento_impressoes : null)}</td><td class="n">${taxa(x ? x.engajamento_alcance : null)}</td><td class="n">${um(x ? x.seguidores_por_mil : null)}</td></tr>`;
+      return `<tr><td>${br(i.linha.data)}</td><td><button class="mini" data-a="hpost" data-id="${esc(i.linha.id)}" aria-expanded="${F.h_post === i.linha.id}">${titulo(i.linha)}</button> ${selo(i.distribuicao)}${pertoDaVirada(i.linha.hora) ? ' <span class="tag warn">perto da virada do dia</span>' : ""}</td><td>${estado(i.situacao)}</td><td class="n">${num(m?.impressoes)}</td><td class="n">${num(x ? x.interacoes : null)}</td><td class="n">${taxa(x ? x.engajamento_impressoes : null)}</td><td class="n">${taxa(x ? x.engajamento_alcance : null)}</td><td class="n">${um(x ? x.seguidores_por_mil : null)}</td></tr>`;
     })
     .join("");
 
@@ -165,7 +181,9 @@ export function telaHistorico({ linhas, historicos, F, coleta, agora, sel, uniq,
     "Distribuição",
     Object.values(DISTRIBUICAO).map((d) => d[1]),
   )}<select data-f="h_ordem" aria-label="Ordenar por">${ORDENS.map(([k, n]) => `<option value="${n}"${k === ordem ? " selected" : ""}>Ordenar por: ${n}</option>`).join("")}</select><button data-a="hresumo">Baixar resumo</button></div>
-  <div class="note">${c.medidos} de ${c.elegiveis} post(s) elegível(is) têm número em ${nomeCorte}. D+1 é o total do dia seguinte à publicação, não 24 horas exatas. Envios não vêm do Zernio.</div>
+  <div class="note">${c.medidos} de ${c.elegiveis} post(s) elegível(is) têm número em ${nomeCorte}. D+1 é o total do dia seguinte à publicação, não 24 horas exatas. O Zernio não informa o fuso das datas; aqui elas são tratadas como UTC. Envios não vêm do Zernio.</div>
+  <div class="note">Um número que não aparece é procurado sozinho por ${DIAS_DE_INSISTENCIA} dias e mais uma vez após ${DIAS_DE_SERIE} dias. Depois disso, abra o post e use “Reconsultar no Zernio”.</div>
+  ${coleta?.bloqueio ? `<div class="note" role="alert">Histórico bloqueado: ${esc(coleta.bloqueio)}.</div>` : ""}
   ${F.h_post ? detalhe(F.h_post) : ""}
   <div class="card scroll" tabindex="0" role="region" aria-label="Posts na mesma idade"><h2>Posts em ${nomeCorte}</h2>${
     itens.length
@@ -207,14 +225,23 @@ export function telaHistorico({ linhas, historicos, F, coleta, agora, sel, uniq,
     const origem = MARCOS.map((m) => {
       const s = vigente(h, m.tipo);
       const situacao = situacaoDoMarco(comoPublicacao(linha), h, m.tipo, agora, falhas[id]);
-      return `<li><b>${m.nome}</b> ${estado(situacao)}${s ? ` <span class="small muted">dia ${br(s.referencia)}, lido em ${br(s.lido_em.slice(0, 10))}, ${esc(s.api)}${s.revisado ? ", revisado" : ""}${s.fronteira ? ", publicado perto da virada do dia UTC" : ""}</span>` : ""}</li>`;
+      return `<li><b>${m.nome}</b> ${estado(situacao)}${s ? ` <span class="small muted">dia ${br(s.referencia)}, lido em ${br(s.lido_em.slice(0, 10))}, ${esc(s.api)}${s.revisado ? `, revisado em ${br(s.revisado_em.slice(0, 10))}; original: ${s.original.metricas.impressoes === null ? "sem impressões" : `${fmt(s.original.metricas.impressoes)} impressões`}, lido em ${br(s.original.lido_em.slice(0, 10))}, ${esc(s.original.api)}` : ""}</span>` : ""}</li>`;
     }).join("");
-    const serie = Object.entries(h?.serie ?? {}).sort(([a], [b]) => a.localeCompare(b));
-    const custo = custoPorResultado(linha);
-    return `<div class="card"><div class="head"><h2>${titulo(linha)}</h2><span class="sp"></span>${link(linha.url, "abrir no LinkedIn")} <button class="mini" data-a="edit" data-c="metricas" data-id="${esc(id)}">Editar</button> <button class="mini" data-a="hpost" data-id="">Fechar</button></div>
-     <div>${selo(distribuicao(linha))}${linha.impulso_inicio ? ` <span class="small">impulsionado de ${br(linha.impulso_inicio)}${linha.impulso_fim ? ` a ${br(linha.impulso_fim)}` : ""}</span>` : ""}${custo === null ? "" : ` <span class="small">custo por clique pago: R$ ${um(custo)}</span>`}</div>
+    const serie = serieVigente(h);
+    const ad = anuncio(linha);
+    const declarado = ["pago", "misto"].includes(distribuicao(linha));
+    const horas = horasAteFimDeD1(linha.hora);
+    const blocoAnuncio = ad
+      ? `<div class="small">Anúncio (relatório de anúncios): ${num(ad.impressoes)} impressões, ${num(ad.cliques)} cliques, CTR ${taxa(ad.ctr)}${ad.custo_por_clique === null ? "" : `, custo por clique pago: R$ ${um(ad.custo_por_clique)}`}</div>`
+      : declarado
+        ? '<div class="small">Sem dados suficientes do anúncio. Os números abaixo são o total do post, não do anúncio.</div>'
+        : "";
+    return `<div class="card"><div class="head"><h2>${titulo(linha)}</h2><span class="sp"></span>${link(linha.url, "abrir no LinkedIn")} <button class="mini" data-a="hre" data-id="${esc(id)}"${ocupado ? " disabled" : ""}>Reconsultar no Zernio</button> <button class="mini" data-a="edit" data-c="metricas" data-id="${esc(id)}">Editar</button> <button class="mini" data-a="hpost" data-id="">Fechar</button></div>
+     <div>${selo(distribuicao(linha))}${linha.impulso_inicio ? ` <span class="small">impulsionado de ${br(linha.impulso_inicio)}${linha.impulso_fim ? ` a ${br(linha.impulso_fim)}` : ""}</span>` : ""}</div>
+     ${blocoAnuncio}
+     <div class="small muted">${pertoDaVirada(linha.hora) ? `Publicado às ${esc(linha.hora)}, perto da virada do dia. ` : ""}${horas === null ? "Sem hora registrada." : `Se as datas forem UTC, D+1 cobre no máximo cerca de ${horas} h após a publicação.`}</div>
      ${rolavel("Métricas por idade", `<table><thead><tr><th>Métrica</th>${colunas.map(([n]) => `<th class="n">${n}</th>`).join("")}</tr></thead><tbody>${linhasMetricas}</tbody></table>`)}
      <ul class="small">${origem}</ul>
-     <h2>Impressões dia a dia (total acumulado)</h2>${serie.length ? barras(serie.map(([d, v]) => [br(d).slice(0, 5), v[0]])) : vazio("Sem série diária guardada para este post.")}</div>`;
+     <h2>Impressões dia a dia (total acumulado)</h2>${serie.length ? barras(serie.map((d) => [br(d.dia).slice(0, 5), d.valores[0], d.revisado ? `revisado, original ${d.original[0] ?? "ausente"}` : ""])) : vazio("Sem série diária guardada para este post.")}</div>`;
   }
 }

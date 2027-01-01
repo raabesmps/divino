@@ -53,6 +53,8 @@ import {
   comoPublicacao,
   elegiveis,
   fundirHistorico,
+  gravarComTrava,
+  temTrava,
   somarDias,
 } from "../core";
 import { plugar } from "divino:extra";
@@ -332,6 +334,7 @@ const S = {
       ["impulso", "Confirmação de impulsionamento", ["", "não impulsionado", "impulsionado", "só anúncio"]],
       ["impulso_inicio", "Impulsionamento: início", "date"],
       ["impulso_fim", "Impulsionamento: fim", "date"],
+      ["ads_origem", "Origem dos números do anúncio", ["", "relatório de anúncios"]],
       ["ads_impressoes", "Impressões do anúncio", "number"],
       ["ads_cliques", "Cliques do anúncio", "number"],
       ["url", "Link do post (https)"],
@@ -4891,6 +4894,7 @@ function comparacao() {
     historicos: historicos(),
     F,
     coleta: get("config", "coleta_historico"),
+    ocupado: ZS.busy,
     agora: new Date(),
     sel,
     uniq,
@@ -5434,42 +5438,83 @@ async function zSerie(pub, cursor) {
     return zRun("analytics_get_post_timeline", { post_id: pub.zernio_id, ...datas });
   }
 }
-/** Uma coleta por vez em cada post: a trava curta e a releitura impedem que duas abas se sobrescrevam. */
-async function gravarHistorico(pub, serie, agora) {
-  const ref = db.doc("historico/" + pub.id);
-  if (ref.acquire && !(await ref.acquire({ holder: ABA, ttlMs: 15000 })).acquired) return false;
-  const doc = await ref.get();
-  const atual = doc.exists && doc.data().versao ? doc.data() : undefined;
-  const novo = fundirHistorico(atual, pub, serie, agora);
-  if (!novo) return false;
-  await ref.set(novo);
-  return true;
-}
-async function zHistorico() {
-  const agora = new Date(),
-    falhas = { ...(get("config", "coleta_historico")?.falhas || {}) };
-  const fila = elegiveis(D.metricas.map(comoPublicacao), historicos(), agora, MAX_POR_SINCRONIA, falhas);
-  let gravados = 0,
-    falhou = 0,
-    restantes = fila.restantes;
-  for (const [i, pub] of fila.agora.entries()) {
+const SEM_TRAVA = "a trava do banco não está disponível: nenhum histórico foi gravado";
+const gravarHistorico = (pub, serie, agora) =>
+  gravarComTrava(db.doc("historico/" + pub.id), ABA, (atual) => fundirHistorico(atual, pub, serie, agora));
+
+/** Lê e grava o histórico de uma fila de posts, contando cada desfecho. Sem trava, não consulta nem grava. */
+async function zColetar(fila, agora, falhas) {
+  const r = { gravados: 0, sem_mudanca: 0, disputas: 0, falhou: 0, restantes: 0, bloqueio: "" };
+  for (const [i, pub] of fila.entries()) {
     try {
-      if (await gravarHistorico(pub, await coletarSerie((c) => zSerie(pub, c)), agora)) gravados++;
+      let desfecho = "trava_indisponivel";
+      if (temTrava(db.doc("historico/" + pub.id)))
+        desfecho = await gravarHistorico(pub, await coletarSerie((c) => zSerie(pub, c)), agora);
+      if (desfecho === "trava_indisponivel") {
+        r.bloqueio = SEM_TRAVA;
+        r.restantes += fila.length - i;
+        zLog("Histórico bloqueado: " + SEM_TRAVA);
+        break;
+      }
+      if (desfecho === "gravado") r.gravados++;
+      else if (desfecho === "disputa") {
+        r.disputas++;
+        zLog("Outra aba está gravando um histórico: ficou para a próxima sincronização.");
+        continue;
+      } else r.sem_mudanca++;
       delete falhas[pub.id];
     } catch (e) {
-      falhou++;
+      r.falhou++;
       const erro = String(e?.message || e?.code || "erro").slice(0, 160);
       falhas[pub.id] = { n: (falhas[pub.id]?.n || 0) + 1, em: agora.toISOString(), erro };
       zLog(`Histórico de um post falhou: ${erro}`);
       // limite de chamadas ou conexão: insistir agora só piora
       if (e?.code === "rate_limited" || /rate.?limit|429/i.test(erro) || e?.code === "needs_reauth") {
-        restantes += fila.agora.length - i - 1;
+        r.restantes += fila.length - i - 1;
         break;
       }
     }
   }
-  await save("config", "coleta_historico", { quando: agora.toISOString(), gravados, falhas, restantes });
-  return { gravados, falhou, restantes };
+  return r;
+}
+const falhasDeHistorico = () => ({ ...(get("config", "coleta_historico")?.falhas || {}) });
+async function zHistorico() {
+  const agora = new Date(),
+    falhas = falhasDeHistorico();
+  const fila = elegiveis(D.metricas.map(comoPublicacao), historicos(), agora, MAX_POR_SINCRONIA, falhas);
+  const r = await zColetar(fila.agora, agora, falhas);
+  r.restantes += fila.restantes;
+  await save("config", "coleta_historico", { quando: agora.toISOString(), ...r, falhas });
+  return r;
+}
+/** Reconsulta pedida à mão: um post, uma consulta, mesmo depois do prazo da coleta automática. */
+async function zReconsultar(id) {
+  const linha = D.metricas.find((m) => m.id === id);
+  if (!linha?.zernio_id) return toast("Este post não tem identificador do Zernio.");
+  if (!mcp || !db) return toast(zErr({ code: "capability_disabled" }));
+  if (ZS.busy) return toast("Espere a coleta em andamento terminar.");
+  ZS.busy = true;
+  render();
+  try {
+    const falhas = falhasDeHistorico();
+    const r = await zColetar([comoPublicacao(linha)], new Date(), falhas);
+    const anterior = get("config", "coleta_historico") || {};
+    await save("config", "coleta_historico", { ...anterior, falhas, bloqueio: r.bloqueio });
+    toast(
+      r.bloqueio
+        ? "Histórico bloqueado: " + r.bloqueio
+        : r.falhou
+          ? "A consulta falhou: " + falhas[id].erro
+          : r.disputas
+            ? "Outra aba está gravando este histórico. Tente de novo em instantes."
+            : r.gravados
+              ? "Histórico atualizado."
+              : "Nada novo para guardar.",
+    );
+  } finally {
+    ZS.busy = false;
+    render();
+  }
 }
 async function zSync(manual) {
   if (ZS.busy) return;
@@ -5501,6 +5546,8 @@ async function zSync(manual) {
       cortado && "lista de posts cortada no limite",
       historico.falhou && `${historico.falhou} histórico(s) com erro`,
       historico.restantes && `${historico.restantes} histórico(s) na fila`,
+      historico.disputas && `${historico.disputas} histórico(s) em disputa com outra aba`,
+      historico.bloqueio && `histórico bloqueado: ${historico.bloqueio}`,
     ].filter(Boolean);
     ZS.msg = [`${r.novos} post(s) novo(s), ${r.mudou} atualizado(s)`, ...ressalvas].join(", ");
     if (!r.falhou) await save("config", "zernio_sync", { quando: new Date().toISOString(), posts: posts.length });
@@ -6083,7 +6130,8 @@ document.addEventListener("click", async (e) => {
   } else if (a === "hpost") {
     F.h_post = id || undefined;
     render();
-  } else if (a === "hresumo")
+  } else if (a === "hre") zReconsultar(id);
+  else if (a === "hresumo")
     download(`resumo-posts-${today()}.json`, JSON.stringify(resumoDaTela(D.metricas, historicos(), F, new Date()), null, 1));
   else if (a === "mtab") {
     mtab = el.dataset.id;

@@ -113,6 +113,14 @@ export interface Revisao {
   api: string;
 }
 
+/** Valor diário que mudou na fonte depois de guardado. O valor capturado em `serie` não é alterado. */
+export interface Correcao {
+  dia: string;
+  em: string;
+  api: string;
+  valores: (number | null)[];
+}
+
 export interface Historico {
   versao: number;
   post_id: string;
@@ -121,6 +129,7 @@ export interface Historico {
   serie: Record<string, (number | null)[]>;
   snapshots: Partial<Record<TipoSnapshot, Snapshot>>;
   revisoes: Revisao[];
+  correcoes?: Correcao[];
   /** Primeiro dia que a fonte tem para este post. */
   cobre_desde?: string;
   lido_em: string;
@@ -129,13 +138,36 @@ export interface Historico {
 const SEM_PARCIAL: Metrica[] = ["impressoes", "alcance", "reacoes", "comentarios"];
 const iguais = (a: Metricas, b: Metricas) => METRICAS_SERIE.every(([n]) => b[n] === null || a[n] === b[n]);
 
-/** O valor vigente de um marco: o original, ou a última revisão registrada. O original não muda. */
+const qualidadeDe = (m: Metricas) => (SEM_PARCIAL.every((n) => m[n] !== null) ? "completa" : "parcial") as Snapshot["qualidade"];
+
+/**
+ * O valor vigente de um marco: o original, ou a última revisão. Qualidade, API e data passam a ser as
+ * do valor vigente; o original vai junto, intacto.
+ */
 export function vigente(h: Historico | undefined, tipo: TipoSnapshot) {
   const original = h?.snapshots?.[tipo];
   if (!original) return undefined;
-  const revisoes = (h!.revisoes ?? []).filter((r) => r.tipo === tipo);
-  const ultima = revisoes.at(-1);
-  return { ...original, metricas: ultima?.metricas ?? original.metricas, revisado: revisoes.length > 0 };
+  const ultima = (h!.revisoes ?? []).filter((r) => r.tipo === tipo).at(-1);
+  const metricas = ultima?.metricas ?? original.metricas;
+  return {
+    ...original,
+    metricas,
+    qualidade: qualidadeDe(metricas),
+    api: ultima?.api ?? original.api,
+    revisado: !!ultima,
+    revisado_em: ultima?.em,
+    original,
+  };
+}
+
+/** A série como vale hoje, dia a dia, sem perder o que foi capturado primeiro. */
+export function serieVigente(h: Historico | undefined) {
+  return Object.entries(h?.serie ?? {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([dia, original]) => {
+      const correcao = (h!.correcoes ?? []).filter((c) => c.dia === dia).at(-1);
+      return { dia, valores: correcao?.valores ?? original, original, revisado: !!correcao };
+    });
 }
 
 export const hojeUtc = (agora: Date) => agora.toISOString().slice(0, 10);
@@ -172,10 +204,21 @@ export function fundirHistorico(atual: Historico | undefined, pub: Publicacao, s
   // fonte atrasada não consolida nada nem conta como leitura
   if (serie.atrasada) return null;
   const limite = somarDias(pub.data, DIAS_DE_SERIE);
+  const guardados = new Map(serieVigente(h).map((d) => [d.dia, d.valores]));
   for (const [dia, valores] of Object.entries(serie.dias)) {
     // o dia de hoje ainda está aberto
-    if (dia >= hoje || dia > limite || dia < pub.data || h.serie[dia]) continue;
-    h.serie[dia] = valores;
+    if (dia >= hoje || dia > limite || dia < pub.data) continue;
+    const antes = guardados.get(dia);
+    if (!antes) {
+      h.serie[dia] = valores;
+      mudou = true;
+      continue;
+    }
+    // impressões são o primeiro valor: zero depois de um número é leitura suspeita
+    if (antes[0]! > 0 && valores[0] === 0) continue;
+    const novos = antes.map((v, i) => valores[i] ?? v);
+    if (novos.every((v, i) => v === antes[i])) continue;
+    (h.correcoes ??= []).push({ dia, em: lido, api: serie.api, valores: novos });
     mudou = true;
   }
   for (const { tipo, dias } of MARCOS) {
@@ -195,7 +238,7 @@ export function fundirHistorico(atual: Historico | undefined, pub: Publicacao, s
         api: serie.api,
         fonte: "zernio",
         metricas,
-        qualidade: SEM_PARCIAL.every((n) => metricas[n] !== null) ? "completa" : "parcial",
+        qualidade: qualidadeDe(metricas),
         fronteira: (pub.hora ?? "") >= "21:00",
       };
       mudou = true;
@@ -224,7 +267,7 @@ export function situacaoDoMarco(
   agora: Date,
   falha?: Falha,
 ): Situacao {
-  const s = h?.snapshots?.[tipo];
+  const s = vigente(h, tipo);
   if (s) return s.qualidade === "parcial" ? "parcial" : "disponivel";
   const referencia = somarDias(pub.data, MARCOS.find((m) => m.tipo === tipo)!.dias);
   if (referencia >= hojeUtc(agora)) return "pendente";
@@ -235,13 +278,20 @@ export function situacaoDoMarco(
   return "a_coletar";
 }
 
+/** A releitura final: a janela da série fechou e o post não foi lido desde então. */
+const fechamento = (p: Publicacao, h: Historico, hoje: string) => {
+  const fim = somarDias(p.data, DIAS_DE_SERIE);
+  return fim <= hoje && hojeUtc(new Date(h.lido_em)) < fim;
+};
+
 export const MAX_POR_SINCRONIA = 10;
 /** Dias em que ainda se tenta um marco que a série não trouxe. */
 export const DIAS_DE_INSISTENCIA = 7;
 
 /**
- * Quais posts buscar agora: só os que têm marco vencido e ainda alcançável. Nunca lidos primeiro,
- * depois os lidos há mais tempo. Uma vez por dia por post.
+ * Quais posts buscar agora: os que têm marco vencido e ainda alcançável, e, uma única vez, os que
+ * completaram DIAS_DE_SERIE sem releitura desde então (é quando se descobrem correções). Marcos
+ * vencidos primeiro. Uma vez por dia por post.
  */
 export function elegiveis(
   pubs: Publicacao[],
@@ -255,6 +305,7 @@ export function elegiveis(
     if (!p.zernio_id || !ehData(p.data)) return false;
     const h = historicos.get(p.id);
     const vencidos = MARCOS.filter((m) => !h?.snapshots?.[m.tipo] && somarDias(p.data, m.dias) < hoje);
+    if (h && fechamento(p, h, hoje)) return true;
     if (!vencidos.length) return false;
     if (!h || falhas[p.id]) return true;
     if (hojeUtc(new Date(h.lido_em)) === hoje) return false;
@@ -265,8 +316,11 @@ export function elegiveis(
     });
   });
   const ordem = (p: Publicacao) => historicos.get(p.id)?.lido_em ?? "";
+  const soRevisao = (p: Publicacao) => (MARCOS.every((m) => historicos.get(p.id)?.snapshots?.[m.tipo]) ? 1 : 0);
   // quem vem falhando vai para o fim, para não travar a fila
-  fila.sort((a, b) => (falhas[a.id]?.n ?? 0) - (falhas[b.id]?.n ?? 0) || ordem(a).localeCompare(ordem(b)));
+  fila.sort(
+    (a, b) => (falhas[a.id]?.n ?? 0) - (falhas[b.id]?.n ?? 0) || soRevisao(a) - soRevisao(b) || ordem(a).localeCompare(ordem(b)),
+  );
   return { agora: fila.slice(0, maximo), restantes: Math.max(0, fila.length - maximo) };
 }
 
@@ -301,8 +355,76 @@ export function indicadores(m: Metricas) {
   };
 }
 
-/** Custo por clique pago: só com gasto e cliques do próprio anúncio. */
-export const custoPorResultado = (linha: Obj) => razao(medida(linha.gasto), medida(linha.ads_cliques));
+/** Custo por clique pago: só com gasto e cliques do próprio anúncio, com a origem informada. */
+export const custoPorResultado = (linha: Obj) => anuncio(linha)?.custo_por_clique ?? null;
+
+/** Resultado de uma tentativa de gravar o histórico. Só `gravado` escreve. */
+export type Gravacao = "gravado" | "sem_mudanca" | "disputa" | "trava_indisponivel";
+export const TTL_TRAVA = 30_000;
+
+export interface RefComTrava {
+  acquire?: (o: { holder: string; ttlMs: number }) => Promise<{ acquired: boolean }>;
+  get(): Promise<{ exists: boolean; data(): any; metadata?: { fromCache?: boolean } }>;
+  set(x: any): Promise<unknown>;
+}
+
+export const temTrava = (ref: RefComTrava) => typeof ref.acquire === "function";
+
+/**
+ * Lê, junta e grava sob a trava do documento. Sem trava não grava. A trava é cooperativa: protege
+ * as abas do próprio painel entre si, não impede um `set` de quem não a pede.
+ */
+export async function gravarComTrava(
+  ref: RefComTrava,
+  holder: string,
+  fundir: (atual: Historico | undefined) => Historico | null,
+  relogio: () => number = Date.now,
+): Promise<Gravacao> {
+  if (!temTrava(ref)) return "trava_indisponivel";
+  const inicio = relogio();
+  const pegar = async () => {
+    try {
+      return (await ref.acquire!({ holder, ttlMs: TTL_TRAVA })).acquired ? null : ("disputa" as const);
+    } catch {
+      return "trava_indisponivel" as const;
+    }
+  };
+  const barrado = await pegar();
+  if (barrado) return barrado;
+  const doc = await ref.get();
+  // do cache, “não existe” não prova nada
+  if (doc.metadata?.fromCache) throw { code: "cache", message: "a leitura veio do cache; nada foi gravado" };
+  const novo = fundir(doc.exists && doc.data().versao ? doc.data() : undefined);
+  if (!novo) return "sem_mudanca";
+  // demorou demais: a trava pode ter vencido e outra aba pode ter gravado no meio
+  if (relogio() - inicio > TTL_TRAVA / 2) return "disputa";
+  const perdida = await pegar();
+  if (perdida) return perdida;
+  await ref.set(novo);
+  return "gravado";
+}
+
+/** Métricas do anúncio: só valem com a origem informada. Nunca se completam com o agregado do post. */
+export function anuncio(linha: Obj) {
+  if (!linha.ads_origem) return null;
+  const impressoes = medida(linha.ads_impressoes),
+    cliques = medida(linha.ads_cliques),
+    gasto = medida(linha.gasto);
+  if (impressoes === null && cliques === null) return null;
+  return { impressoes, cliques, gasto, ctr: razao(cliques, impressoes), custo_por_clique: razao(gasto, cliques) };
+}
+
+/** Depois das 20h de São Paulo o post fica perto (ou já além) da virada do dia em UTC. */
+export const pertoDaVirada = (hora?: string) => (hora ?? "") >= "20:00";
+
+/**
+ * Se as datas da série forem UTC (não confirmado), o total de D+1 cobre no máximo estas horas depois
+ * da publicação. Não é uma medição de 24 horas.
+ */
+export function horasAteFimDeD1(hora?: string) {
+  const m = /^(\d{2}):(\d{2})/.exec(hora ?? "");
+  return m ? Math.round(45 - Number(m[1]) - Number(m[2]) / 60) : null;
+}
 
 /** Acumulado: a leitura mais recente, que continua na linha de métricas e pode ser atualizada. */
 export function acumulado(linha: Obj): Metricas {
@@ -394,7 +516,14 @@ export const mediana = (v: (number | null)[]) => {
 
 export const AMOSTRA_MINIMA = 5;
 
-function medianas(itens: ItemComparado[], campo: "categoria" | "formato") {
+/** Mediana só com amostra mínima de valores, não de posts. */
+export function estatistica(valores: (number | null)[]) {
+  const n = valores.filter((v) => v !== null).length;
+  const suficiente = n >= AMOSTRA_MINIMA;
+  return { n, amostra_suficiente: suficiente, mediana: suficiente ? mediana(valores) : null };
+}
+
+export function medianas(itens: ItemComparado[], campo: "categoria" | "formato") {
   const grupos = new Map<string, ItemComparado[]>();
   for (const i of itens) {
     const chave = String(i.linha[campo] || "sem informação");
@@ -404,36 +533,65 @@ function medianas(itens: ItemComparado[], campo: "categoria" | "formato") {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([nome, l]) => ({
       nome,
-      n: l.length,
-      amostra_suficiente: l.length >= AMOSTRA_MINIMA,
-      impressoes: mediana(l.map((i) => i.metricas!.impressoes)),
-      engajamento_impressoes: mediana(l.map((i) => indicadores(i.metricas!).engajamento_impressoes)),
+      posts_medidos: l.length,
+      impressoes: estatistica(l.map((i) => i.metricas!.impressoes)),
+      engajamento_impressoes: estatistica(l.map((i) => indicadores(i.metricas!).engajamento_impressoes)),
     }));
+}
+
+/** Indicadores de anúncio, só de quem tem dados do próprio anúncio; o agregado do post não entra. */
+function resumoDeAnuncio(itens: ItemComparado[]) {
+  const pagos = itens.filter((i) => i.distribuicao === "pago" || i.distribuicao === "misto");
+  const dados = pagos.map((i) => anuncio(i.linha)).filter((a) => a !== null);
+  return {
+    posts_com_anuncio_declarado: pagos.length,
+    com_dados_do_anuncio: dados.length,
+    sem_dados_suficientes: pagos.length - dados.length,
+    impressoes: estatistica(dados.map((a) => a.impressoes)),
+    cliques: estatistica(dados.map((a) => a.cliques)),
+    ctr: estatistica(dados.map((a) => a.ctr)),
+    custo_por_clique: estatistica(dados.map((a) => a.custo_por_clique)),
+  };
 }
 
 /** Saída determinística para o Cadinho: números prontos, sem conclusão. */
 export function resumoParaAnalise(linhas: Obj[], historicos: Map<string, Historico>, corte: Corte, filtro: Filtro, agora: Date) {
   const c = comparar(linhas, historicos, corte, filtro, agora);
-  const porDistribuicao = (["organico", "misto", "pago", "desconhecido"] as const).map((d) => {
+  // “só anúncio” é declaração manual: os números agregados desses posts não viram desempenho
+  const porDistribuicao = (["organico", "misto", "desconhecido"] as const).map((d) => {
     const medidos = c.itens.filter((i) => i.distribuicao === d && i.metricas);
     return {
       distribuicao: d,
-      n: medidos.length,
+      vale_como_desempenho_organico: d === "organico",
+      posts_medidos: medidos.length,
       por_categoria: medianas(medidos, "categoria"),
       por_formato: medianas(medidos, "formato"),
     };
   });
-  const limitacoes = ["A série diária é acumulada e não há leitura exata de 24 horas.", "Envios não são fornecidos pelo Zernio."];
+  const anuncios = resumoDeAnuncio(c.itens);
+  const limitacoes = [
+    "A série diária é acumulada e não há leitura exata de 24 horas: D+1 é o total do dia seguinte à publicação.",
+    "O fuso das datas da série não é informado pelo Zernio; a hipótese usada é UTC.",
+    `Um marco ausente é procurado por ${DIAS_DE_INSISTENCIA} dias e mais uma vez após ${DIAS_DE_SERIE} dias; depois, só por consulta manual.`,
+    "Mediana só é informada com pelo menos cinco valores do próprio indicador.",
+    "Grupos mistos ou desconhecidos não são evidência de desempenho orgânico.",
+    "Envios não são fornecidos pelo Zernio.",
+  ];
   if (c.medidos < c.elegiveis) limitacoes.push(`${c.elegiveis - c.medidos} post(s) elegível(is) sem número nesta idade.`);
   if (c.itens.some((i) => i.distribuicao === "desconhecido")) limitacoes.push("Há posts sem confirmação sobre impulsionamento.");
-  if (c.medidos < AMOSTRA_MINIMA) limitacoes.push("Amostra insuficiente para comparar formatos ou categorias.");
+  if (porDistribuicao[0]!.posts_medidos < AMOSTRA_MINIMA) limitacoes.push("Amostra orgânica insuficiente para comparar.");
+  if (anuncios.sem_dados_suficientes) limitacoes.push("Há posts com anúncio declarado sem dados suficientes do anúncio.");
+  const viradas = c.itens.filter((i) => pertoDaVirada(i.linha.hora)).map((i) => ({ data: i.linha.data, hora: i.linha.hora }));
+  if (viradas.length) limitacoes.push("Há posts publicados perto da virada do dia em UTC.");
   return {
     periodo: { de: filtro.de ?? null, ate: filtro.ate ?? null },
     corte,
     elegiveis: c.elegiveis,
     medidos: c.medidos,
     amostra_minima: AMOSTRA_MINIMA,
-    grupos: porDistribuicao.filter((g) => g.n),
+    grupos: porDistribuicao.filter((g) => g.posts_medidos),
+    anuncios,
+    perto_da_virada: viradas.sort((a, b) => `${a.data}${a.hora}`.localeCompare(`${b.data}${b.hora}`)),
     limitacoes,
   };
 }

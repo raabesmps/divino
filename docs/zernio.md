@@ -52,7 +52,7 @@ A consulta acontece junto com a coleta, então só com o painel aberto. Ficam sa
 
 ## Versão da API
 
-O painel usa a API v1. Pela documentação do Zernio, o endereço `https://mcp.zernio.com/mcp` passa a servir a v2 em 07/03/2027; `https://mcp.zernio.com/v2/mcp` já existe. **A migração completa não foi feita.** Só a série diária por post usa uma operação da v2 (`metrics_get_post_metrics`), pelo `call_tool` do conector atual, com a leitura `analytics_get_post_timeline` como reserva; ver [historico.md](historico.md).
+O painel usa a API v1. Pela documentação do Zernio, o endereço `https://mcp.zernio.com/mcp` passa a servir a v2 em 07/03/2027; `https://mcp.zernio.com/v2/mcp` já existe. **A migração completa não foi feita.** Só a série diária por post usa uma operação da v2 (`metrics_get_post_metrics`), pelo `call_tool` do conector atual, com a leitura `analytics_get_post_timeline` como reserva; ver [historico.md](historico.md). Frente pendente: [migracao-v2.md](migracao-v2.md).
 
 | v1, em uso | v2, pela documentação |
 |---|---|
