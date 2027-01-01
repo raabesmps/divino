@@ -1682,3 +1682,215 @@ Origem: Zernio, feito fora do painel	Source: Zernio, made outside the dashboard
 Identificador: demo-externo-#	Identifier: demo-externo-#
 Nada é criado nem alterado a partir deste registro.	Nothing is created or changed from this record.
 Este post já estava agendado ou publicado: os materiais não são cobrados depois.	This post was already scheduled or published: materials are not checked afterwards.
+Áreas do Projeto 5K	Project 5K areas
+Metas	Goals
+Avaliações	Reviews
+Relatórios	Reports
+Checklist do perfil	Profile checklist
+Decisões	Decisions
+Inteligência estratégica	Strategic intelligence
+Quinzenais	Biweekly
+Depois de #, uma a cada # dias. O acompanhamento mensal continua em Metas.	After #, one every # days. Monthly tracking stays under Goals.
+Mudar cadência	Change cadence
+Avaliação parcial	Partial review
+a fazer	to do
+Ciclo de 28 dias	28-day cycle
+Quinzenal	Biweekly review
+Trimestrais	Quarterly
+Trimestral T#	Quarterly Q#
+Trimestral	Quarterly review
+ainda não começou	not started yet
+Cadência das avaliações	Review cadence
+A cada quantos dias	Every how many days
+Cadência salva	Cadence saved
+Totais {}	{} totals
+Publicações do período	Posts in the period
+← Avaliações	← Reviews
+Prévia calculada agora, até #. Nada foi salvo.	Preview calculated now, up to #. Nothing has been saved.
+O período ainda não começou.	The period has not started yet.
+Seguidores iniciais	Starting followers
+Seguidores finais	Ending followers
+oficial · #	official · #
+sem leitura no começo ou no fim do período	no reading at the start or end of the period
+Crescimento líquido	Net growth
+meta do mês #	monthly goal #
+Ritmo por semana	Pace per week
+necessário #	needed #
+por semana: #	per week: #
+# publicação(ões)	# post(s)
+Total observado	Observed total
+Posts com número	Posts with a number
+Impressões (mediana D+#)	Impressions (D+# median)
+Engajamento (mediana D+#)	Engagement (D+# median)
+sem pilar	no pillar
+Por publicação	Per post
+Impressões D+#	D+# impressions
+Nenhum experimento no período.	No experiments in the period.
+Experimentos do período	Experiments in the period
+Associados	Linked
+Medidos	Measured
+Amostra orgânica	Organic sample
+suficiente	sufficient
+insuficiente	insufficient
+Evolução mensal	Monthly trend
+# em # (+#)	# on # (+#)
+# em # (-#)	# on # (-#)
+# em #	# on #
+Sem leituras no período.	No readings in the period.
+Cobertura e limitações	Coverage and limitations
+Snapshots medidos/elegíveis: D+#: #/# · D+#: #/# · D+#: #/#	Measured/eligible snapshots: D+#: #/# · D+#: #/# · D+#: #/#
+Investimento publicitário confirmado:	Confirmed ad spend:
+Métricas ausentes:	Missing metrics:
+Os totais são os números acumulados de cada post até agora, e os posts têm idades diferentes.	Totals are each post's cumulative numbers so far, and posts have different ages.
+Medianas comparam a mesma idade (D+#) e exigem pelo menos cinco valores.	Medians compare the same age (D+#) and need at least five values.
+Grupos mistos, pagos ou desconhecidos não são evidência de desempenho orgânico.	Mixed, paid or unknown groups are not evidence of organic performance.
+Diferença observada não é causa.	An observed difference is not a cause.
+Envios não são fornecidos pelo Zernio.	Zernio does not provide sends.
+Amostra orgânica insuficiente para comparar.	Organic sample too small to compare.
+Há posts sem confirmação sobre impulsionamento.	Some posts have no confirmation about boosting.
+O período ainda não terminou: os números são parciais.	The period has not ended: the numbers are partial.
+Sem duas leituras de seguidores no período, o crescimento fica indisponível.	Without two follower readings in the period, growth is unavailable.
+# post(s) sem número em D+#.	# post(s) with no number at D+#.
+Recomendações do período	Recommendations in the period
+Nenhuma registrada.	None recorded.
+Nova recomendação	New recommendation
+Decisões da Raabe	Raabe's decisions
+Proposta de revisão da estratégia	Strategy revision proposal
+Nada registrado.	Nothing recorded.
+Salvar rascunho	Save draft
+Atualizar números	Refresh numbers
+Finalizar	Finalize
+Criar revisão	Create revision
+Baixar Markdown	Download Markdown
+Baixar JSON	Download JSON
+Revisar metas	Revise goals
+Rascunho salvo em #, com números até #.	Draft saved on #, with numbers up to #.
+Rascunho salvo	Draft saved
+Números atualizados	Numbers refreshed
+Revisão criada	Revision created
+Finalizar esta avaliação? Os números e textos deixam de mudar.	Finalize this review? Numbers and text will stop changing.
+Aprovar e finalizar	Approve and finalize
+Finalizada em #. Os números ficam como estavam naquele dia.	Finalized on #. The numbers stay as they were that day.
+Avaliação finalizada	Review finalized
+Versões	Versions
+Versão #	Version #
+✓ finalizada v#	✓ finalized v#
+rascunho v#	draft v#
+Avaliação finalizada não muda. Crie uma revisão.	A finalized review does not change. Create a revision.
+O período ainda não terminou.	The period has not ended.
+Já existe uma revisão em rascunho.	There is already a draft revision.
+{} · # a #	{} · # to #
+(proposta)	(proposed)
+{} (proposta)	{} (proposed)
+{} (aceita)	{} (accepted)
+{} (em andamento)	{} (in progress)
+{} (concluída)	{} (done)
+{} (recusada)	{} (declined)
+Cria a versão #. As anteriores continuam guardadas e valem para os períodos passados.	Creates version #. Earlier ones are kept and still apply to past periods.
+Vale a partir de	Applies from
+Continuar	Continue
+A revisão não pode valer para o passado.	A revision cannot apply to the past.
+Aprovar a versão # das metas, a partir de #?	Approve version # of the goals, starting #?
+Aprovar revisão	Approve revision
+Nova versão das metas salva	New goal version saved
+Ação sugerida	Suggested action
+Fundamentação	Rationale
+Indicadores utilizados	Indicators used
+Responsável	Owner
+proposta	proposed
+aceita	accepted
+concluída	done
+recusada	declined
+Decisão final	Final decision
+Recomendação	Recommendation
+Recomendação salva	Recommendation saved
+Escreva a ação sugerida.	Write the suggested action.
+Escreva a fundamentação.	Write the rationale.
+Registre a decisão final.	Record the final decision.
+Relatórios exportáveis	Exportable reports
+JSON e Markdown, só com números e registros do painel. Período já finalizado usa os números congelados.	JSON and Markdown, only with dashboard numbers and records. A finalized period uses the frozen numbers.
+Diário	Daily
+Semanal	Weekly
+Prévia	Preview
+Pacote do Cadinho	Cadinho package
+Números prontos dos últimos # dias para a leitura de domingo. O Cadinho interpreta, não recalcula. Gravado em #.	Ready-made numbers from the last # days for the Sunday reading. Cadinho interprets, it does not recalculate. Saved on #.
+Números prontos dos últimos # dias para a leitura de domingo. O Cadinho interpreta, não recalcula. Ainda não foi gravado.	Ready-made numbers from the last # days for the Sunday reading. Cadinho interprets, it does not recalculate. Not saved yet.
+Baixar pacote	Download package
+Verificar {}	Check {}
+Verificar	Check
+# de # itens avaliados. Nada aqui muda o perfil no LinkedIn.	# of # items reviewed. Nothing here changes the LinkedIn profile.
+Identidade profissional	Professional identity
+Foto	Photo
+Banner
+Headline
+Seção Sobre	About section
+Experiência profissional	Work experience
+Competências	Skills
+Recomendações	Recommendations
+Certificações	Certifications
+Descoberta e autoridade	Discovery and authority
+Palavras-chave de engenharia de software	Software engineering keywords
+Projetos destacados	Featured projects
+Portfólio AquiFunciona	AquiFunciona portfolio
+GitHub
+DEV.to
+Artigos técnicos	Technical articles
+Projetos autorais	Original projects
+Conversão e networking	Conversion and networking
+Informações de contato	Contact information
+Links funcionais	Working links
+Clareza do posicionamento profissional	Clear professional positioning
+Interações com pessoas relevantes	Interactions with relevant people
+Abordagens qualificadas	Qualified outreach
+Oportunidades originadas pelo perfil	Opportunities from the profile
+Não avaliado	Not reviewed
+Adequado	Adequate
+Precisa melhorar	Needs work
+Em execução	In progress
+Concluído	Done
+Não aplicável	Not applicable
+nunca verificado	never checked
+verificado em #	checked on #
+revisar em #	review on #
+Observação	Note
+Próxima revisão	Next review
+Registrar verificação	Record check
+Verificação registrada	Check recorded
+Nenhuma verificação ainda.	No checks yet.
+#: {} · {}	#: {} · {}
+#: {}	#: {}
+Recomendações e decisões	Recommendations and decisions
+Registrar aqui não altera calendário, metas, agendamentos nem investimentos.	Recording here does not change the calendar, goals, schedules or spend.
+Decisões nas avaliações finalizadas	Decisions in finalized reviews
+Nenhuma ainda.	None yet.
+Nenhuma recomendação registrada.	No recommendations recorded.
+Exemplo: repetir a abertura com pergunta	Example: repeat the question opening
+Exemplo inventado para a demonstração.	Made-up example for the demo.
+Exemplo: deixar o posicionamento mais claro.	Example: make the positioning clearer.
+engajamento em D+#	D+# engagement
+Publicações	Posts
+Publicação	Post
+Snapshots medidos/elegíveis: D+#: # · D+#: # · D+#: #	Measured/eligible snapshots: D+#: # · D+#: # · D+#: #
+Investimento publicitário confirmado: R$ #	Confirmed ad spend: R$ #
+Markdown
+JSON
+Raabe
+Sem totais agregados: em post só de anúncio valem apenas os dados do próprio anúncio.	No aggregate totals: for ad-only posts only the ad's own data counts.
+Totais agregados por publicação.	Aggregate totals per post.
+Métricas publicitárias verificadas	Verified ad metrics
+Posts com anúncio: # · com dados do anúncio: # · sem dados: #	Posts with ads: # · with ad data: # · without data: #
+Impressões do anúncio: # · cliques: #	Ad impressions: # · clicks: #
+Impressões do anúncio:	Ad impressions:
+· cliques:	· clicks:
+Nenhum anúncio declarado no período.	No ads declared in the period.
+Coorte de publicações do período. Data de corte: #. Métricas lidas em: #. Snapshots medidos/elegíveis: D+#: # · D+#: # · D+#: #	Posts cohort for the period. Cut-off date: #. Metrics read on: #. Measured/eligible snapshots: D+#: # · D+#: # · D+#: #
+Coorte de publicações do período. Data de corte: #. Métricas lidas em: #.	Posts cohort for the period. Cut-off date: #. Metrics read on: #.
+Coorte de publicações do período. Data de corte: #. Métricas lidas em:	Posts cohort for the period. Cut-off date: #. Metrics read on:
+Os totais são da coorte de publicações do período: o acumulado observado até a leitura, não o resultado exato na data de corte.	Totals belong to the period's posts cohort: what had accumulated when read, not the exact result on the cut-off date.
+As métricas foram lidas depois da data de corte: a fonte não permite reconstruir o acumulado daquele dia.	Metrics were read after the cut-off date: the source cannot rebuild that day's accumulated value.
+Há posts sem data de leitura das métricas.	Some posts have no metrics read date.
+# snapshot(s) posterior(es) ao corte não entram neste fechamento.	# snapshot(s) after the cut-off are left out of this closing.
+Posts só de anúncio não têm totais agregados: valem apenas os dados do próprio anúncio.	Ad-only posts have no aggregate totals: only the ad's own data counts.
+Há registro manual de seguidores no período.	There is a manual follower record in the period.
+Dados de anúncio	Ad data
+O fechamento das espontâneas (#) está pendente: a avaliação ainda não foi gravada.	The closing of the spontaneous posts (#) is pending: the review has not been saved yet.

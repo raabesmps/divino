@@ -63,6 +63,7 @@ import {
 } from "../core";
 import { plugar } from "divino:extra";
 import { tela5k } from "./projeto5k";
+import { estrategia } from "./estrategia";
 import { editorial } from "./editorial";
 import { resumoDaTela, telaHistorico } from "./historico";
 const $ = (s, r = document) => r.querySelector(s);
@@ -103,6 +104,9 @@ const COLS = [
   "vagas",
   "shows",
   "experimentos",
+  "avaliacoes",
+  "recomendacoes",
+  "perfil",
 ];
 const D = Object.fromEntries(COLS.map((c) => [c, []]));
 let db = null,
@@ -4743,6 +4747,22 @@ const ed = editorial({
     render();
   },
 });
+const est = estrategia({
+  D,
+  esc,
+  br,
+  fmt,
+  get,
+  save,
+  open,
+  ask,
+  dlg,
+  toast,
+  render: () => render(),
+  newId,
+  download,
+  historicos: () => historicos(),
+});
 const PAGES = {
   visao: [
     "Hoje",
@@ -4857,7 +4877,7 @@ const PAGES = {
       ]
         .map(([k, n]) => `<button type="button" data-a="mtab" data-id="${k}" aria-pressed="${mtab === k}">${n}</button>`)
         .join("")}</div>`;
-      if (mtab === "5k") return head("Métricas do LinkedIn", zBotao()) + abas + zLine() + projeto5k();
+      if (mtab === "5k") return head("Métricas do LinkedIn", zBotao()) + abas + zLine() + est.tela(projeto5k);
       if (mtab === "hist") return head("Métricas do LinkedIn", zBotao()) + abas + zLine() + comparacao();
       const days = F.dias == null ? 90 : num(F.dias),
         key = F.met || "impressoes",
@@ -5627,6 +5647,7 @@ async function zSync(manual) {
     ].filter(Boolean);
     ZS.msg = [`${r.novos} post(s) novo(s), ${r.mudou} atualizado(s)`, ...ressalvas].join(", ");
     if (!r.falhou) await save("config", "zernio_sync", { quando: new Date().toISOString(), posts: posts.length });
+    await est.gravarPacote();
     if (saude.seguidores) zLog("Seguidores: " + saude.seguidores);
     if (r.falhou || cortado) zLog("Coleta incompleta: " + ressalvas.join(", "));
     if (r.semId) zLog(`${r.semId} post(s) do Zernio sem identificador: nada foi gravado.`);
@@ -6071,7 +6092,7 @@ document.addEventListener("click", async (e) => {
   e.preventDefault();
   const { a, c, id } = el.dataset,
     x = c && D[c] ? get(c, id) : null;
-  if (ed.clique(a, c, id)) return;
+  if (ed.clique(a, c, id) || est.clique(a, id)) return;
   if (a === "edir") {
     PC.v = "semana";
     PC.a = id;

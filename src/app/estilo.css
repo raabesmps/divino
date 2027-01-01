@@ -3985,3 +3985,46 @@ button.send:hover {
 .ed-mini button {
   position: relative;
 }
+
+/* inteligência estratégica (E5) */
+.e5 {
+  display: grid;
+  gap: 12px;
+}
+.e5-abas {
+  margin-bottom: 12px;
+}
+.e5-linha,
+.e5-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.e5-linha .t {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.e5-grupo summary {
+  cursor: pointer;
+  min-height: 32px;
+}
+.e5-campo {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.e5-texto {
+  white-space: pre-line;
+  margin: 0;
+}
+.e5-previa {
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.e5 td .p5k-nd {
+  font-size: inherit;
+}
