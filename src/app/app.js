@@ -28,6 +28,7 @@ import {
   ehHora,
   digitos,
   ehMiniAula,
+  rascunhoDaPauta,
   aplicarMedidas,
   planejar,
   hojeNoFuso,
@@ -6169,19 +6170,17 @@ document.addEventListener("click", async (e) => {
     patch(c, id, { meu_status: "interessada" });
     toast("Marcado");
   } else if (a === "draft" && x) {
-    const cat =
-        c === "projetos" ? "projeto" : ehMiniAula(x.categoria) ? MINI : CATS.includes(x.categoria) ? x.categoria : "novidade",
+    const pauta = rascunhoDaPauta(x, c, CATS),
       t = x.titulo || x.repo || String(x.texto).slice(0, 70),
       from = ["topicos", "ideias", "projetos"].includes(c),
       k = c + "/" + id,
       was = x.status || "novo";
     if (from && was !== "usado") patch(c, id, { status: "usado" });
     draft(null, {
-      categoria: cat,
+      ...pauta,
       titulo: t,
       origem: k,
       ...(from ? ed.herdar(x) : {}),
-      linkedin: [x.gancho || x.angulo || "", x.resumo || x.texto || "", x.url || ""].filter(Boolean).join("\n\n"),
     });
     if (from && was !== "usado")
       dlg.addEventListener(
