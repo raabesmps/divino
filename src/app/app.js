@@ -27,6 +27,7 @@ import {
   ehData,
   ehHora,
   digitos,
+  ehMiniAula,
   aplicarMedidas,
   casarPost,
   coletarPaginas,
@@ -5870,7 +5871,7 @@ document.addEventListener("click", async (e) => {
     patch(c, id, { meu_status: "interessada" });
     toast("Marcado");
   } else if (a === "draft" && x) {
-    const cat = c === "projetos" ? "projeto" : x.categoria === MINI ? MINI : "novidade",
+    const cat = c === "projetos" ? "projeto" : ehMiniAula(x.categoria) ? MINI : "novidade",
       t = x.titulo || x.repo || String(x.texto).slice(0, 70),
       from = ["topicos", "ideias", "projetos"].includes(c),
       k = c + "/" + id,
