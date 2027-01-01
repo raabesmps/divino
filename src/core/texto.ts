@@ -12,3 +12,29 @@ export const chaveTitulo = (s: unknown) =>
 
 /** O importador grava a categoria do radar como "Muse · mini-aula". */
 export const ehMiniAula = (categoria: unknown): boolean => /(^|· )mini-aula$/.test(String(categoria ?? "").trim());
+
+const CANAIS_DE_ARTIGO = ["medium", "medium_titulo", "devto", "devto_titulo"] as const;
+const ORIGEM_NO_MUSE = ["validacao", "muse_id", "muse_arquivo", "muse_criado_em"] as const;
+
+/**
+ * O que uma pauta, ideia ou nota leva para o rascunho quando vira post. A categoria "Muse · artigo"
+ * continua artigo, os textos do Medium e do dev.to vão junto e o link só entra no texto se ainda não
+ * estiver lá.
+ */
+export function rascunhoDaPauta(x: Record<string, any>, colecao: string, categorias: string[]) {
+  const doRadar = String(x.categoria ?? "")
+    .replace(/^Muse\s*·\s*/, "")
+    .trim();
+  const categoria =
+    colecao === "projetos"
+      ? "projeto"
+      : ehMiniAula(x.categoria)
+        ? "mini-aula"
+        : categorias.includes(doRadar)
+          ? doRadar
+          : "novidade";
+  const texto = [x.gancho || x.angulo || "", x.resumo || x.texto || ""].filter(Boolean).join("\n\n");
+  const linkedin = x.url && !texto.includes(x.url) ? [texto, x.url].filter(Boolean).join("\n\n") : texto;
+  const extras = Object.fromEntries([...CANAIS_DE_ARTIGO, ...ORIGEM_NO_MUSE].filter((k) => x[k]).map((k) => [k, x[k]]));
+  return { categoria, linkedin, ...extras };
+}
